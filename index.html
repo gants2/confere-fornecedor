@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Confere Fornecedor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Sofia+Sans+Condensed:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;
+--bg:#ffffff;--ink:#151515;--muted:#5b5f65;--line:#e3e3e1;--panel:#f5f5f2;--band:#151515;
+--accent:#d63b14;--accent-ink:#ffffff;--ok:#0b7a46;--warn:#a35400;--risk:#c4161c;--inc:#566472;--busy:#2f55c8;
+--f-title:"Sofia Sans Condensed","Arial Narrow",system-ui,sans-serif;--f-body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;
+--bg:#121213;--ink:#f0f0f0;--muted:#a6aab0;--line:#2d2d30;--panel:#1b1b1e;--band:#000000;
+--accent:#ff6a3d;--accent-ink:#1a0a05;--ok:#4cc38a;--warn:#f0a640;--risk:#ff6b6b;--inc:#9fabb8;--busy:#86a6ff}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f-body);overflow-x:clip}
+a{color:inherit}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-title);font-weight:800;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px)}h2{font-size:clamp(26px,3vw,34px)}h3{font-size:20px}
+small,.muted{color:var(--muted)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+/* faixa da marca */
+.topo{background:var(--band);color:#f4f4f4;padding:14px max(5vw,16px)}
+.topo .wrap{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;justify-content:space-between}
+.marca{display:flex;align-items:center;gap:12px;font:800 24px/1 var(--f-title);letter-spacing:.01em}
+.marca svg{flex:none}
+.bases{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:#c9c9c9}
+.bases span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.bases i{width:8px;height:8px;border-radius:50%;background:#777;display:inline-block}
+.bases i.on{background:#4cc38a}.bases i.off{background:#f0a640}
+
+/* entrada */
+.entrada .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start}
+.sub{font-size:17px;max-width:62ch;margin:14px 0 0;color:var(--muted)}
+form label.rot{display:block;font-weight:600;margin-bottom:6px}
+textarea,input[type=text],input[type=url],input[type=search],input[type=date],select{
+  width:100%;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);padding:10px 12px;font-size:16px}
+textarea{min-height:132px;resize:vertical;font-variant-numeric:tabular-nums}
+textarea:focus,input:focus,select:focus{border-color:var(--ink);outline:none}
+.acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:8px;
+  border:1.5px solid var(--ink);background:transparent;font-weight:600;text-decoration:none;white-space:nowrap}
+.btn.prim{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.min{min-height:38px;padding:0 12px;font-size:14px}
+.btn.link{border-color:transparent;text-decoration:underline;padding:0 6px}
+.btn.perigo{border-color:var(--risk);color:var(--risk)}
+.btn:disabled{opacity:.5;cursor:default}
+.msg{min-height:1.5em;margin:10px 0 0;font-size:14px}
+.msg.erro{color:var(--risk)}
+
+/* placar */
+.placar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1.5px solid var(--ink);border-radius:10px;overflow:hidden}
+.placar button{border:0;border-right:1.5px solid var(--line);background:var(--bg);padding:14px 10px 12px;text-align:left;min-height:44px}
+.placar button:last-child{border-right:0}
+.placar b{display:block;font:800 clamp(30px,4vw,44px)/1 var(--f-title);font-variant-numeric:tabular-nums}
+.placar span{font-size:13px;color:var(--muted)}
+.placar button[aria-pressed=true]{background:var(--panel);box-shadow:inset 0 -4px 0 currentColor}
+.placar .risco{color:var(--risk)}.placar .atencao{color:var(--warn)}.placar .incompleto{color:var(--inc)}.placar .ok{color:var(--ok)}
+.placar .todos{color:var(--ink)}
+.dica{font-size:14px;color:var(--muted);margin:12px 0 0}
+.venc{margin-top:22px;border-top:1.5px solid var(--ink);padding-top:14px}
+.venc h3{margin-bottom:4px}
+.venc ul{list-style:none;margin:0;padding:0}
+.venc-item{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;gap:12px;align-items:center;width:100%;
+  min-height:48px;padding:8px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+.venc-item:hover{background:var(--panel)}.venc-item:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.venc-item small{display:block;color:var(--muted);font-size:13px}
+.venc .nada{color:var(--muted);font-size:14px;padding:8px 0}
+
+/* lista */
+.painel{padding-top:0}
+.ferr{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:0 0 14px;padding-top:8px;border-top:1.5px solid var(--ink)}
+.ferr .busca{flex:1 1 260px;max-width:420px}
+.ferr .grupo{display:flex;flex-wrap:wrap;gap:8px}
+ul.lista{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.forn{border-bottom:1px solid var(--line)}
+.linha{all:unset;box-sizing:border-box;display:grid;grid-template-columns:118px minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1.3fr) 20px;
+  gap:14px;align-items:center;width:100%;padding:14px 4px;cursor:pointer}
+.linha:hover{background:var(--panel)}
+.linha:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.nome strong{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nome small{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:12px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:2px 9px;white-space:nowrap}
+.tag.mau{border-color:var(--risk);color:var(--risk)}
+.motivo{font-size:14px}
+.motivo em{font-style:normal;color:var(--muted)}
+.seta{width:10px;height:10px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .15s}
+.linha[aria-expanded=true] .seta{transform:rotate(-135deg)}
+.carimbo{display:inline-block;justify-self:start;font:800 15px/1 var(--f-title);text-transform:uppercase;letter-spacing:.02em;
+  border:2.5px solid currentColor;border-radius:5px;padding:5px 8px 4px;transform:rotate(-4deg);white-space:nowrap;
+  box-shadow:inset 0 0 0 1px currentColor;opacity:.92}
+.c-ok{color:var(--ok)}.c-atencao{color:var(--warn)}.c-risco{color:var(--risk)}.c-incompleto{color:var(--inc)}.c-consultando{color:var(--busy)}
+.c-consultando{animation:pisca 1.1s ease-in-out infinite alternate}
+@keyframes pisca{from{opacity:.35}to{opacity:.95}}
+@media (prefers-reduced-motion:reduce){.c-consultando{animation:none}.seta{transition:none}}
+.vazio{padding:28px 4px;color:var(--muted)}
+
+/* detalhe */
+.detalhe{padding:6px 4px 22px}
+.blocos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.bloco{background:var(--panel);border-radius:10px;padding:14px 16px}
+.bloco h3{margin-bottom:8px}
+dl{margin:0;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:4px 12px;font-size:14px}
+dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere}
+.valor{font:800 26px/1.05 var(--f-title);font-variant-numeric:tabular-nums}
+.valor.mau{color:var(--risk)}.valor.meio{color:var(--warn)}.valor.bom{color:var(--ok)}
+.nota{font-size:13px;color:var(--muted);margin:8px 0 0}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:14px}
+th{text-align:left;font-weight:600;color:var(--muted);border-bottom:1px solid var(--line);padding:8px 6px}
+td{border-bottom:1px solid var(--line);padding:8px 6px;vertical-align:middle}
+td small{display:block}
+td select,td input{min-height:40px;padding:6px 8px;font-size:16px}
+.mini{font-size:13px;font-weight:600;white-space:nowrap}
+.mini.ok{color:var(--ok)}.mini.atencao{color:var(--warn)}.mini.risco{color:var(--risk)}.mini.nada{color:var(--muted);font-weight:400}
+.det-acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+.det-acoes textarea{min-height:44px;flex:1 1 280px}
+
+/* explicações */
+.info{background:var(--panel)}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:20px}
+.card{background:var(--bg);border-radius:10px;padding:18px}
+.card h3{margin-bottom:8px}
+.card p{margin:0;font-size:15px}
+.dois{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);margin-top:clamp(28px,4vw,48px)}
+.dois p{margin:10px 0 0;max-width:68ch}
+details{margin-top:12px;background:var(--bg);border-radius:10px;padding:14px 16px}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.cfg{display:grid;gap:10px;margin-top:12px}
+footer{padding:22px max(5vw,16px) 36px;font-size:13px;color:var(--muted)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-between}
+.aviso{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;
+  border-radius:8px;font-size:14px;max-width:min(92vw,520px);box-shadow:0 6px 24px rgb(0 0 0 / .25);opacity:0;pointer-events:none;transition:opacity .2s}
+.aviso.on{opacity:1}
+
+@media (max-width:980px){
+  .entrada .wrap{grid-template-columns:minmax(0,1fr)}
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .blocos{grid-template-columns:minmax(0,1fr)}
+  .dois{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:720px){
+  .linha{grid-template-columns:auto minmax(0,1fr) 16px;grid-template-areas:"c n s" "t t t" "m m m";gap:8px 12px}
+  .linha .carimbo{grid-area:c}.linha .nome{grid-area:n}.linha .tags{grid-area:t}.linha .motivo{grid-area:m}.linha .seta{grid-area:s}
+  .placar{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .placar button:first-child{grid-column:span 2}
+  .placar button:nth-child(-n+2){border-bottom:1.5px solid var(--line)}
+  .placar button:nth-child(2){border-right:0}
+}
+@media (max-width:600px){
+  table{font-size:13px}.certs thead{display:none}
+  .certs tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 10px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .certs td{border:0;padding:0}.certs td:nth-child(2){justify-self:end}
+  .certs td:nth-child(5){grid-column:1 / -1}.certs td.vazia{display:none}
+  .cards{grid-template-columns:minmax(0,1fr)}
+  .marca{font-size:21px}
+}
+</style>
+</head>
+<body>
+<header class="topo">
+  <div class="wrap">
+    <div class="marca">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="3" width="28" height="28" rx="5" fill="none" stroke="#ff6a3d" stroke-width="3" transform="rotate(-6 17 17)"/><path d="M10 17.5l4.6 4.6L24 12.6" fill="none" stroke="#ff6a3d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Confere Fornecedor
+    </div>
+    <div class="bases" id="bases" aria-live="polite">
+      <span><i class="on"></i>Cadastro: Receita Federal (online)</span>
+      <span><i></i>Dívida ativa: carregando…</span>
+      <span><i></i>Devedores contumazes: carregando…</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="band entrada">
+    <div class="wrap">
+      <div>
+        <h1>Seus fornecedores estão em dia com o governo?</h1>
+        <p class="sub">Cole os CNPJs. O app consulta o cadastro na Receita, a dívida ativa da União e do FGTS e a lista de devedores contumazes, e controla a validade das certidões de cada um.</p>
+        <form id="form-add" autocomplete="off">
+          <label class="rot" for="cnpjs" style="margin-top:20px">CNPJs, um por linha (com ou sem pontuação)</label>
+          <textarea id="cnpjs" placeholder="00.000.000/0001-91&#10;33000167000101"></textarea>
+          <div class="acoes">
+            <button class="btn prim" type="submit">Conferir</button>
+            <button class="btn" type="button" data-escolher="arquivo">Importar planilha (CSV)</button>
+            <input type="file" id="arquivo" accept=".csv,.txt,text/csv,text/plain" hidden>
+            <button class="btn link" type="button" id="exemplos">Testar com exemplos</button>
+          </div>
+          <p class="msg" id="msg-add" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+      <div>
+        <div class="placar" id="placar" role="group" aria-label="Filtrar por status"></div>
+        <p class="dica" id="dica-placar">Toque num número para filtrar a lista.</p>
+        <div class="venc">
+          <h3>Certidões a vencer</h3>
+          <ul id="vencimentos"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band painel">
+    <div class="wrap">
+      <div class="ferr">
+        <input class="busca" type="search" id="busca" placeholder="Buscar por nome ou CNPJ" aria-label="Buscar fornecedor">
+        <div class="grupo">
+          <button class="btn min" type="button" id="rechecar">Rechecar tudo</button>
+          <button class="btn min" type="button" id="exportar">Exportar planilha</button>
+          <button class="btn min" type="button" id="backup">Salvar backup</button>
+          <button class="btn min" type="button" data-escolher="restaurar">Restaurar backup</button>
+          <input type="file" id="restaurar" accept=".json,application/json" hidden>
+        </div>
+      </div>
+      <ul class="lista" id="lista"></ul>
+      <p class="vazio" id="vazio" hidden></p>
+    </div>
+  </section>
+
+  <section class="band info" id="como-funciona">
+    <div class="wrap">
+      <h2>O que o app confere</h2>
+      <div class="cards">
+        <div class="card"><h3>Cadastro na Receita</h3><p>Situação do CNPJ (ativa, inapta, suspensa, baixada), Simples ou MEI, atividade e cidade. Nota de empresa inapta ou baixada pode ser considerada inidônea e travar o crédito.</p></div>
+        <div class="card"><h3>Dívida ativa federal</h3><p>Base pública da PGFN, atualizada a cada trimestre, com débitos de tributos federais, previdência e FGTS. Separa o que está em cobrança do que está negociado, suspenso ou garantido.</p></div>
+        <div class="card"><h3>Devedor contumaz</h3><p>Lista pública da Receita (LC 225/2026) com as empresas que deixam de pagar imposto de forma reiterada e sem justificativa. Quem entra perde benefícios e pode ter o CNPJ suspenso.</p></div>
+        <div class="card"><h3>Certidões</h3><p>A prova oficial de regularidade. O app abre o site certo, copia o CNPJ para você colar, guarda o resultado e avisa quando a certidão vai vencer.</p></div>
+      </div>
+      <div class="dois">
+        <div>
+          <h2>Por que isso pesa a partir de 2027</h2>
+          <p>Em 2027 a CBS substitui o PIS e a Cofins. Pela LC 214/2025, o crédito de IBS e CBS de quem compra fica ligado ao pagamento do imposto daquela venda: pelo fornecedor, pelo split payment ou pelo próprio comprador.</p>
+          <p>Comprar de quem está irregular não é proibido, mas pode custar o seu crédito. Enquanto o split payment e o recolhimento pelo comprador não estiverem implantados, vale a regra de transição (art. 48): o crédito sai com o imposto destacado corretamente na nota. O split payment deve começar opcional, entre empresas, no 2º semestre de 2027.</p>
+        </div>
+        <div>
+          <h2>Limites desta versão</h2>
+          <p>A base da PGFN é trimestral e não mostra débitos que ainda estão na Receita sem inscrição, nem dívidas com estados e municípios. Por isso o carimbo só vira <strong>Nada consta</strong> quando a dívida federal foi conferida pela base ou por uma CND válida.</p>
+          <p>Os dados ficam só neste navegador. Salve um backup de vez em quando.</p>
+          <details id="ajustes">
+            <summary>Ajustes</summary>
+            <div class="cfg">
+              <label class="rot" for="cfg-base">Endereço da pasta de dados (gerada pelo robô)</label>
+              <input type="text" id="cfg-base" spellcheck="false">
+              <div class="acoes" style="margin-top:0">
+                <button class="btn min" type="button" id="cfg-salvar">Salvar e recarregar bases</button>
+                <button class="btn min perigo" type="button" id="apagar">Apagar todos os fornecedores</button>
+              </div>
+              <p class="msg" id="msg-cfg" role="status"></p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Fontes: Receita Federal (CNPJ, via BrasilAPI), PGFN (dados abertos da dívida ativa) e Receita Federal (lista de devedores contumazes). O app ajuda a triar fornecedores; quem prova a regularidade é a certidão oficial.</span>
+    <span>Confere Fornecedor v0.1</span>
+  </div>
+</footer>
+<div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+
+<script>
+{
+const $ = (s, el = document) => el.querySelector(s);
+const CHAVE = 'confere-fornecedor:v1';
+const EXEMPLOS = ['00000000000191', '33000167000101', '47960950000121'];
+const NIVEIS = {
+  risco: {rot: 'Risco', ordem: 0}, atencao: {rot: 'Atenção', ordem: 1}, incompleto: {rot: 'Incompleto', ordem: 2},
+  consultando: {rot: 'Consultando', ordem: 3}, ok: {rot: 'Nada consta', ordem: 4}
+};
+const CERTS = [
+  {id: 'federal', nome: 'CND federal', fonte: 'Receita + PGFN', dias: 180,
+   url: () => 'https://servicos.receitafederal.gov.br/servico/certidoes/#/home/cnpj'},
+  {id: 'fgts', nome: 'CRF do FGTS', fonte: 'Caixa', dias: 30,
+   url: () => 'https://consulta-crf.caixa.gov.br/consultacrf/pages/consultaEmpregador.jsf'},
+  {id: 'cndt', nome: 'CNDT trabalhista', fonte: 'TST', dias: 180,
+   url: () => 'https://cndt-certidao.tst.jus.br/inicio.faces'},
+  {id: 'estadual', nome: 'Estadual', fonte: 'SEFAZ do estado', dias: 0,
+   url: c => c?.uf === 'PR' ? 'https://www.fazenda.pr.gov.br/servicos/Empresa/Certidoes/Emitir-Certidao-Negativa-Receita-Estadual-kZrX5gol'
+     : 'https://www.google.com/search?q=' + encodeURIComponent('certidão negativa de débitos estaduais SEFAZ ' + (c?.uf || ''))},
+  {id: 'municipal', nome: 'Municipal', fonte: 'Prefeitura', dias: 0,
+   url: c => 'https://www.google.com/search?q=' + encodeURIComponent(`certidão negativa de débitos municipais ${c?.municipio || ''} ${c?.uf || ''}`)}
+];
+const SITS = [['', 'Não registrada'], ['negativa', 'Negativa'], ['cpen', 'Positiva c/ efeito de negativa'], ['positiva', 'Positiva (com débito)']];
+const LINKS = {
+  contumazes: 'https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/acoes-e-programas/programas-e-atividades/devedor-contumaz/lista-de-devedores-contumazes',
+  pgfn: 'https://www.gov.br/pgfn/pt-br/assuntos/divida-ativa-da-uniao/transparencia-fiscal-1/bem-vindo-a-lista-de-devedores'
+};
+
+/* ---------- utilidades */
+const soDigitos = s => String(s ?? '').replace(/\D/g, '');
+function cnpjValido(d) {
+  if (!/^\d{14}$/.test(d) || /^(\d)\1{13}$/.test(d)) return false;
+  const dv = base => {
+    const pesos = base.length === 12 ? [5,4,3,2,9,8,7,6,5,4,3,2] : [6,5,4,3,2,9,8,7,6,5,4,3,2];
+    const resto = [...base].reduce((s, c, i) => s + Number(c) * pesos[i], 0) % 11;
+    return resto < 2 ? '0' : String(11 - resto);
+  };
+  const d1 = dv(d.slice(0, 12));
+  return d.slice(12) === d1 + dv(d.slice(0, 12) + d1);
+}
+const fmtCNPJ = d => d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const brl = v => Number(v || 0).toLocaleString('pt-BR', {style: 'currency', currency: 'BRL', maximumFractionDigits: 0});
+const dataBR = iso => { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : String(iso || ''); };
+const mesBR = n => n ? `${String(n % 100).padStart(2, '0')}/${Math.floor(n / 100)}` : '';
+const triBR = t => String(t || '').replace(/^(\d{4})_trimestre_0?(\d)$/, '$2º trimestre de $1');
+const isoLocal = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const somaDias = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); return isoLocal(new Date(y, m - 1, d + n)); };
+function diasAte(iso) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return null;
+  const [y, m, d] = iso.split('-').map(Number);
+  const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+  return Math.round((new Date(y, m - 1, d) - hoje) / 86400000);
+}
+const espera = ms => new Promise(r => setTimeout(r, ms));
+let tAviso;
+function avisar(txt) { const a = $('#aviso'); a.textContent = txt; a.classList.add('on'); clearTimeout(tAviso); tAviso = setTimeout(() => a.classList.remove('on'), 3200); }
+
+function extrairCNPJs(texto) {
+  // aceita 00.000.000/0001-91, 00000000000191 e o número sem os zeros da frente (como o Excel salva)
+  const validos = [], invalidos = [];
+  for (const tok of String(texto).match(/\d[\d./-]*\d/g) || []) {
+    const d = soDigitos(tok);
+    if (d.length === 14) (cnpjValido(d) ? validos : invalidos).push(d);
+    else if ((d.length === 12 || d.length === 13) && /^\d+$/.test(tok) && cnpjValido(d.padStart(14, '0'))) validos.push(d.padStart(14, '0'));
+  }
+  return {validos: [...new Set(validos)], invalidos: [...new Set(invalidos)]};
+}
+
+/* ---------- estado salvo no navegador */
+function carregar() {
+  try {
+    const s = JSON.parse(localStorage.getItem(CHAVE));
+    if (s && s.forn) return {forn: s.forn, cfg: {base: 'dados/', ...(s.cfg || {})}};
+  } catch (e) { /* sem armazenamento */ }
+  return {forn: {}, cfg: {base: 'dados/'}};
+}
+const estado = carregar();
+let avisouSalvar = false;
+function salvar() {
+  try { localStorage.setItem(CHAVE, JSON.stringify(estado)); }
+  catch (e) { if (!avisouSalvar) { avisouSalvar = true; avisar('Este navegador não deixou salvar. Use "Salvar backup".'); } }
+}
+function novoFornecedor(cnpj) {
+  return {cnpj, add: new Date().toISOString(), cad: null, cadEm: null, cadErro: '', pgfn: null, pgfnEm: null, pgfnErro: '',
+          certs: Object.fromEntries(CERTS.map(t => [t.id, {sit: '', val: ''}])), nota: ''};
+}
+
+/* ---------- bases públicas geradas pelo robô */
+const bases = {meta: null, metaErro: 'carregando', cont: null, contErro: 'carregando', raizes: new Map(), shards: new Map()};
+function urlBase() { let b = (estado.cfg.base || 'dados/').trim(); if (!b.endsWith('/')) b += '/'; return b; }
+async function pegarJSON(url) {
+  const r = await fetch(url, {cache: 'no-cache'});
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+async function carregarBases() {
+  bases.shards.clear();
+  try { bases.meta = await pegarJSON(urlBase() + 'pgfn/meta.json'); bases.metaErro = ''; }
+  catch (e) { bases.meta = null; bases.metaErro = 'base não encontrada'; }
+  try {
+    const j = await pegarJSON(urlBase() + 'contumazes.json');
+    if (!Array.isArray(j.empresas) || !j.empresas.length) throw new Error(j.erro || 'lista vazia');
+    bases.cont = j; bases.contErro = '';
+    bases.raizes = new Map(j.empresas.map(e => [soDigitos(e.cnpj).slice(0, 8), e]));
+  } catch (e) { bases.cont = null; bases.contErro = 'lista não carregada'; bases.raizes = new Map(); }
+  renderBases();
+}
+function renderBases() {
+  const m = bases.meta, c = bases.cont;
+  const tri = m ? triBR(m.trimestre).replace(' trimestre de ', ' tri/') : '';
+  $('#bases').innerHTML =
+    `<span><i class="on"></i>Cadastro: Receita Federal (online)</span>` +
+    `<span title="${esc(m ? 'Gerada em ' + dataBR(m.gerado_em) : 'Publique o app com o robô para ativar')}"><i class="${m ? 'on' : 'off'}"></i>Dívida ativa: ${m ? 'base PGFN ' + esc(tri) : esc(bases.metaErro)}</span>` +
+    `<span title="${esc(c ? 'Atualizada em ' + dataBR(c.atualizado_em) : '')}"><i class="${c ? 'on' : 'off'}"></i>Devedores contumazes: ${c ? c.empresas.length + ' empresas' : esc(bases.contErro)}</span>`;
+}
+
+async function consultarPGFN(cnpj) {
+  const m = bases.meta;
+  if (!m) return null;
+  const pre = cnpj.slice(0, m.digitos_shard || 4);
+  let shard = bases.shards.get(pre);
+  if (!shard) { shard = await pegarJSON(urlBase() + 'pgfn/' + pre + '.json'); bases.shards.set(pre, shard); }
+  const raiz = cnpj.slice(0, 8);
+  const grupo = Object.entries(shard).filter(([k]) => k.startsWith(raiz));
+  const res = {base: m.trimestre, consta: grupo.length > 0, cob: 0, nCob: 0, reg: 0, nReg: 0, tiposReg: 0, nAju: 0,
+               antiga: 0, origens: 0, tipos: 0, receita: '', estabs: grupo.length, doEstab: !!shard[cnpj]};
+  let maior = -1;
+  for (const [, v] of grupo) {
+    res.cob += v[0]; res.nCob += v[1]; res.reg += v[2]; res.nReg += v[3]; res.tiposReg |= v[4]; res.nAju += v[5];
+    if (v[6] && (!res.antiga || v[6] < res.antiga)) res.antiga = v[6];
+    res.origens |= v[7]; res.tipos |= v[8];
+    if (v[0] + v[2] > maior) { maior = v[0] + v[2]; res.receita = (m.receitas || [])[v[9]] || ''; }
+  }
+  return res;
+}
+const contumazDe = cnpj => bases.cont ? (bases.raizes.get(cnpj.slice(0, 8)) || false) : null;
+
+/* ---------- cadastro (dados abertos do CNPJ) */
+function normMR(d) {
+  const regs = Array.isArray(d.regime_tributario) ? d.regime_tributario.slice().sort((a, b) => (b.ano || 0) - (a.ano || 0)) : [];
+  const motivo = d.descricao_motivo_situacao_cadastral || '';
+  return {
+    razao: d.razao_social || '', fantasia: d.nome_fantasia || '',
+    situacao: String(d.descricao_situacao_cadastral || '').toUpperCase(), dataSituacao: d.data_situacao_cadastral || '',
+    motivo: /sem motivo/i.test(motivo) ? '' : motivo, abertura: d.data_inicio_atividade || '',
+    cnae: [d.cnae_fiscal, d.cnae_fiscal_descricao].filter(Boolean).join(' – '), natureza: d.natureza_juridica || '',
+    porte: d.porte || d.descricao_porte || '', municipio: d.municipio || '', uf: d.uf || '',
+    simples: d.opcao_pelo_simples === true, mei: d.opcao_pelo_mei === true, dataSimples: d.data_opcao_pelo_simples || '',
+    matriz: d.descricao_identificador_matriz_filial || d.descricao_matriz_filial || '', especial: d.situacao_especial || '',
+    regime: regs[0] ? `${regs[0].forma_de_tributacao || ''} (${regs[0].ano || ''})` : ''
+  };
+}
+function normCNPJa(d) {
+  const c = d.company || {};
+  return {
+    razao: c.name || '', fantasia: d.alias || '', situacao: String(d.status?.text || '').toUpperCase(), dataSituacao: d.statusDate || '',
+    motivo: d.reason?.text || '', abertura: d.founded || '',
+    cnae: d.mainActivity ? `${d.mainActivity.id} – ${d.mainActivity.text}` : '', natureza: c.nature?.text || '', porte: c.size?.text || '',
+    municipio: d.address?.city || '', uf: d.address?.state || '', simples: !!c.simples?.optant, mei: !!c.simei?.optant,
+    dataSimples: c.simples?.since || '', matriz: d.head === true ? 'MATRIZ' : d.head === false ? 'FILIAL' : '', especial: '', regime: ''
+  };
+}
+const PROVEDORES = [
+  {nome: 'BrasilAPI', url: c => `https://brasilapi.com.br/api/cnpj/v1/${c}`, norm: normMR},
+  {nome: 'Minha Receita', url: c => `https://minhareceita.org/${c}`, norm: normMR},
+  {nome: 'CNPJá', url: c => `https://open.cnpja.com/office/${c}`, norm: normCNPJa}
+];
+async function consultarCadastro(cnpj) {
+  let erro = '', naoAchou = 0;
+  for (const p of PROVEDORES) {
+    for (let t = 0; t < 3; t++) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 12000);
+      try {
+        const r = await fetch(p.url(cnpj), {signal: ctrl.signal});
+        if (r.status === 429) { await espera(2000 * (t + 1)); continue; }
+        if (r.status === 404) { naoAchou++; break; }
+        if (!r.ok) { erro = `${p.nome} respondeu ${r.status}`; break; }
+        const dados = p.norm(await r.json());
+        if (!dados.situacao && !dados.razao) { erro = `${p.nome} veio sem dados`; break; }
+        return {...dados, fonte: p.nome};
+      } catch (e) {
+        erro = e.name === 'AbortError' ? `${p.nome} demorou demais` : 'sem conexão com a internet ou serviço fora do ar';
+        break;
+      } finally { clearTimeout(timer); }
+    }
+  }
+  if (naoAchou) return {naoEncontrado: true};
+  throw new Error(erro || 'serviços de consulta indisponíveis');
+}
+
+/* ---------- fila de consultas (ritmo moderado, como pedem as APIs públicas) */
+const fila = [], rodando = new Set();
+let ativos = 0;
+async function prontas() { await basesCarregadas; }
+function enfileirar(cnpjs, soPGFN = false) {
+  for (const c of cnpjs) if (!rodando.has(c) && estado.forn[c]) { rodando.add(c); fila.push({c, soPGFN}); }
+  agendar(); bombear();
+}
+function bombear() {
+  while (ativos < 2 && fila.length) {
+    const {c, soPGFN} = fila.shift();
+    ativos++;
+    processar(c, soPGFN).finally(() => { ativos--; rodando.delete(c); salvar(); agendar(); setTimeout(bombear, soPGFN ? 0 : 400); });
+  }
+}
+async function processar(c, soPGFN) {
+  await prontas();
+  const f = estado.forn[c];
+  if (!f) return;
+  if (!soPGFN) {
+    try {
+      const cad = await consultarCadastro(c);
+      if (cad.naoEncontrado) { f.cadErro = 'CNPJ não encontrado na base pública da Receita (pode ser muito recente).'; }
+      else { f.cad = cad; f.cadErro = ''; }
+      f.cadEm = new Date().toISOString();
+    } catch (e) { f.cadErro = 'Não consegui consultar o cadastro agora: ' + e.message + '.'; }
+  }
+  if (bases.meta) {
+    try { f.pgfn = await consultarPGFN(c); f.pgfnEm = new Date().toISOString(); f.pgfnErro = ''; }
+    catch (e) { f.pgfnErro = 'Não consegui ler a base da PGFN (' + e.message + ').'; }
+  }
+}
+
+/* ---------- avaliação */
+function certStatus(f, id) {
+  const c = f.certs?.[id] || {sit: '', val: ''};
+  const dias = c.sit === 'positiva' ? null : diasAte(c.val);
+  return {sit: c.sit, val: c.val, dias, valida: (c.sit === 'negativa' || c.sit === 'cpen') && dias !== null && dias >= 0};
+}
+function avaliar(f) {
+  if (rodando.has(f.cnpj)) return {nivel: 'consultando', motivos: ['Consultando…']};
+  const risco = [], atencao = [], falta = [];
+  const cad = f.cad;
+  if (cad && cad.situacao && cad.situacao !== 'ATIVA') risco.push(`Situação ${cad.situacao.toLowerCase()} no CNPJ`);
+  if (!cad) falta.push(f.cadErro || 'Cadastro ainda não consultado');
+  if (contumazDe(f.cnpj)) risco.push('Está na lista de devedores contumazes');
+  const cnd = certStatus(f, 'federal');
+  const p = f.pgfn;
+  if (p && p.consta && p.nCob > 0) {
+    if (cnd.valida) atencao.push(`A base da PGFN aponta ${brl(p.cob)} em cobrança, mas a CND registrada está válida: confira`);
+    else risco.push(`Dívida ativa em cobrança: ${brl(p.cob)}`);
+  } else if (p && p.consta && p.nReg > 0) atencao.push(`Dívida ativa negociada ou suspensa: ${brl(p.reg)}`);
+  else if (!p && !cnd.valida) falta.push('Falta conferir a dívida federal');
+  for (const t of CERTS) {
+    const s = certStatus(f, t.id);
+    if (s.sit === 'positiva') risco.push(`${t.nome}: certidão positiva`);
+    else if (s.sit && s.dias === null) atencao.push(`${t.nome}: falta a data de validade`);
+    else if (s.sit && s.dias < 0) atencao.push(`${t.nome} vencida`);
+    else if (s.sit && s.dias <= 15) atencao.push(`${t.nome} vence em ${s.dias} dia${s.dias === 1 ? '' : 's'}`);
+  }
+  const nivel = risco.length ? 'risco' : atencao.length ? 'atencao' : falta.length ? 'incompleto' : 'ok';
+  return {nivel, motivos: [...risco, ...atencao, ...falta]};
+}
+
+/* ---------- interface */
+let filtro = 'todos', busca = '';
+const abertos = new Set();
+let pendente = false;
+function agendar() { if (!pendente) { pendente = true; requestAnimationFrame(() => { pendente = false; render(); }); } }
+
+function render() {
+  const lista = Object.values(estado.forn).map(f => ({f, a: avaliar(f)}));
+  const cont = {todos: lista.length, risco: 0, atencao: 0, incompleto: 0, ok: 0};
+  lista.forEach(({a}) => { if (cont[a.nivel] !== undefined) cont[a.nivel]++; });
+  const itens = [['todos', 'Todos'], ['risco', 'Risco'], ['atencao', 'Atenção'], ['incompleto', 'Incompletos'], ['ok', 'Nada consta']];
+  $('#placar').innerHTML = itens.map(([k, rot]) =>
+    `<button type="button" class="${k}" data-filtro="${k}" aria-pressed="${filtro === k}"><b>${cont[k]}</b><span>${rot}</span></button>`).join('');
+  $('#dica-placar').textContent = rodando.size ? `Consultando ${rodando.size} CNPJ${rodando.size > 1 ? 's' : ''}…` : 'Toque num número para filtrar a lista.';
+
+  const termo = busca.trim().toLowerCase(), termoNum = soDigitos(busca);
+  const vis = lista.filter(({f, a}) => (filtro === 'todos' || a.nivel === filtro) &&
+    (!termo || (f.cad?.razao || '').toLowerCase().includes(termo) || (f.cad?.fantasia || '').toLowerCase().includes(termo) || (termoNum && f.cnpj.includes(termoNum))))
+    .sort((x, y) => NIVEIS[x.a.nivel].ordem - NIVEIS[y.a.nivel].ordem || (x.f.cad?.razao || x.f.cnpj).localeCompare(y.f.cad?.razao || y.f.cnpj, 'pt-BR'));
+
+  const ul = $('#lista');
+  const foco = document.activeElement;
+  const editando = foco && ul.contains(foco) && foco.closest('.detalhe') ? foco.closest('.forn')?.dataset.cnpj : null;
+  if (editando) { // não redesenha o fornecedor que está sendo editado
+    for (const {f, a} of vis) {
+      if (f.cnpj === editando) continue;
+      const li = ul.querySelector(`[data-cnpj="${f.cnpj}"]`);
+      if (li) li.outerHTML = htmlLinha(f, a);
+    }
+  } else ul.innerHTML = vis.map(({f, a}) => htmlLinha(f, a)).join('');
+
+  renderVencimentos();
+  const vazio = $('#vazio');
+  vazio.hidden = vis.length > 0;
+  vazio.textContent = lista.length ? 'Nenhum fornecedor neste filtro.' : 'Nenhum fornecedor ainda. Cole os CNPJs acima ou importe uma planilha.';
+}
+
+function renderVencimentos() {
+  const itens = [];
+  for (const f of Object.values(estado.forn)) for (const t of CERTS) {
+    const s = certStatus(f, t.id);
+    if ((s.sit === 'negativa' || s.sit === 'cpen') && s.dias !== null && s.dias <= 30) itens.push({f, t, dias: s.dias});
+  }
+  itens.sort((x, y) => x.dias - y.dias);
+  const prazo = d => d < 0 ? `vencida há ${-d} dia${d === -1 ? '' : 's'}` : d === 0 ? 'vence hoje' : `vence em ${d} dia${d === 1 ? '' : 's'}`;
+  $('#vencimentos').innerHTML = itens.slice(0, 5).map(({f, t, dias}) =>
+    `<li><button type="button" class="venc-item" data-ir="${f.cnpj}"><span><strong>${esc(t.nome)}</strong><small>${esc(f.cad?.razao || fmtCNPJ(f.cnpj))}</small></span>` +
+    `<span class="mini ${dias < 0 ? 'risco' : 'atencao'}">${prazo(dias)}</span></button></li>`).join('') +
+    (itens.length > 5 ? `<li class="nada">e mais ${itens.length - 5}.</li>` : '') ||
+    '<li class="nada">Nenhuma certidão vencendo nos próximos 30 dias. Registre as certidões que você emitir no detalhe de cada fornecedor.</li>';
+}
+
+function htmlLinha(f, a) {
+  const cad = f.cad, aberto = abertos.has(f.cnpj);
+  const nome = cad?.razao || (rodando.has(f.cnpj) ? 'Consultando…' : 'Sem dados do cadastro');
+  const local = cad?.municipio ? ` · ${cad.municipio}/${cad.uf}` : '';
+  const tags = [];
+  if (cad?.situacao) tags.push(`<span class="tag ${cad.situacao === 'ATIVA' ? '' : 'mau'}">${esc(cad.situacao)}</span>`);
+  if (cad?.mei) tags.push('<span class="tag">MEI</span>'); else if (cad?.simples) tags.push('<span class="tag">Simples</span>');
+  if (contumazDe(f.cnpj)) tags.push('<span class="tag mau">Contumaz</span>');
+  const extra = a.motivos.length > 1 ? ` <em>+${a.motivos.length - 1}</em>` : '';
+  return `<li class="forn" data-cnpj="${f.cnpj}">
+    <button class="linha" type="button" aria-expanded="${aberto}" data-abrir="${f.cnpj}">
+      <span class="carimbo c-${a.nivel}">${NIVEIS[a.nivel].rot}</span>
+      <span class="nome"><strong>${esc(nome)}</strong><small>${fmtCNPJ(f.cnpj)}${esc(local)}</small></span>
+      <span class="tags">${tags.join('')}</span>
+      <span class="motivo">${esc(a.motivos[0] || 'Nada encontrado nas bases conferidas')}${extra}</span>
+      <span class="seta" aria-hidden="true"></span>
+    </button>
+    ${aberto ? htmlDetalhe(f, a) : ''}
+  </li>`;
+}
+
+function htmlDetalhe(f, a) {
+  const cad = f.cad, p = f.pgfn, ct = contumazDe(f.cnpj);
+  const dl = pares => '<dl>' + pares.filter(([, v]) => v).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('') + '</dl>';
+  const blocoCad = cad ? dl([
+    ['Razão social', cad.razao], ['Nome fantasia', cad.fantasia],
+    ['Situação', [cad.situacao, cad.dataSituacao && 'desde ' + dataBR(cad.dataSituacao), cad.motivo].filter(Boolean).join(' · ')],
+    ['Unidade', cad.matriz], ['Abertura', dataBR(cad.abertura)], ['Atividade', cad.cnae], ['Natureza', cad.natureza], ['Porte', cad.porte],
+    ['Regime', cad.mei ? 'MEI' : cad.simples ? 'Simples Nacional' + (cad.dataSimples ? ' desde ' + dataBR(cad.dataSimples) : '') : (cad.regime || 'Fora do Simples')],
+    ['Situação especial', cad.especial], ['Local', cad.municipio && `${cad.municipio}/${cad.uf}`], ['Fonte', `${cad.fonte} · ${dataBR(f.cadEm)}`]
+  ]) + ((cad.simples || cad.mei) ? '<p class="nota">No Simples e no MEI, o crédito de IBS/CBS de quem compra tende a ser menor: vale só o que o fornecedor recolhe no regime, salvo se ele optar pelo regime regular.</p>' : '')
+    : `<p class="nota">${esc(f.cadErro || 'Ainda não consultado.')}</p>`;
+
+  let blocoPGFN;
+  if (!bases.meta && !p) blocoPGFN = `<p class="nota">A base da PGFN ainda não está carregada neste app (ela é gerada pelo robô quando o app é publicado). Enquanto isso, confira na <a href="${LINKS.pgfn}" target="_blank" rel="noopener">lista de devedores da PGFN</a> ou registre a CND federal abaixo.</p>`;
+  else if (!p) blocoPGFN = `<p class="nota">${esc(f.pgfnErro || 'Ainda não conferida.')}</p>`;
+  else if (!p.consta) blocoPGFN = `<div class="valor bom">Nada consta</div><p class="nota">Nenhuma inscrição deste CNPJ (matriz e filiais) na base da PGFN do ${esc(triBR(p.base))}.</p>`;
+  else {
+    const tiposReg = [[1, 'negociada ou com benefício'], [2, 'suspensa por decisão judicial'], [4, 'garantida'], [8, 'outra']].filter(([b]) => p.tiposReg & b).map(([, t]) => t).join(', ');
+    const origens = [[1, 'dívida geral'], [2, 'previdenciária'], [4, 'FGTS']].filter(([b]) => p.origens & b).map(([, t]) => t).join(', ');
+    blocoPGFN = `<div class="valor ${p.nCob ? 'mau' : 'meio'}">${brl(p.cob)}</div><p class="nota" style="margin-top:2px">em cobrança (${p.nCob} inscriç${p.nCob === 1 ? 'ão' : 'ões'})</p>` + dl([
+      ['Negociada, suspensa ou garantida', p.nReg ? `${brl(p.reg)} (${p.nReg})` + (tiposReg ? ` · ${tiposReg}` : '') : ''],
+      ['Cobrança na Justiça', p.nAju ? `${p.nAju} inscriç${p.nAju === 1 ? 'ão' : 'ões'}` : ''],
+      ['Mais antiga', mesBR(p.antiga)], ['Tipo de dívida', origens], ['Principal tributo', p.receita],
+      ['Aparece como', [[1, 'devedor principal'], [2, 'corresponsável'], [4, 'solidário']].filter(([b]) => p.tipos & b).map(([, t]) => t).join(', ')],
+      ['Estabelecimentos', p.estabs > 1 ? `${p.estabs} CNPJs da mesma empresa` : (p.doEstab ? 'este CNPJ' : 'outro CNPJ da mesma empresa')],
+      ['Base', `PGFN, ${triBR(p.base)}`]
+    ]) + '<p class="nota">Negociada, suspensa ou garantida normalmente ainda permite a certidão positiva com efeito de negativa.</p>';
+  }
+
+  const blocoCont = ct ? `<div class="valor mau">Consta</div>${dl([['Nome na lista', ct.nome], ['Desde', ct.desde]])}<p class="nota"><a href="${LINKS.contumazes}" target="_blank" rel="noopener">Ver a lista da Receita</a></p>`
+    : ct === false ? `<div class="valor bom">Não consta</div><p class="nota">Lista da Receita atualizada em ${esc(dataBR(bases.cont?.atualizado_em))} (${bases.cont?.empresas.length} empresas).</p>`
+    : `<p class="nota">A lista ainda não foi carregada. Confira direto na <a href="${LINKS.contumazes}" target="_blank" rel="noopener">página da Receita</a>.</p>`;
+
+  const linhasCert = CERTS.map(t => {
+    const s = certStatus(f, t.id);
+    let st = '<span class="mini nada">—</span>';
+    if (s.sit === 'positiva') st = '<span class="mini risco">Com débito</span>';
+    else if (s.sit && s.dias === null) st = '<span class="mini atencao">Informe a validade</span>';
+    else if (s.sit && s.dias < 0) st = `<span class="mini atencao">Vencida em ${dataBR(s.val)}</span>`;
+    else if (s.sit) st = `<span class="mini ${s.dias <= 15 ? 'atencao' : 'ok'}">Válida até ${dataBR(s.val)}</span>`;
+    return `<tr>
+      <td data-l="Certidão"><strong>${t.nome}</strong><small>${t.fonte}${t.dias ? ` · vale ${t.dias} dias` : ''}</small></td>
+      <td data-l="Emitir"><a class="btn min" href="${esc(t.url(cad))}" target="_blank" rel="noopener" data-copiar="${f.cnpj}">Emitir ↗</a></td>
+      <td data-l="Resultado"><select data-cert="${t.id}" data-campo="sit" aria-label="Resultado da ${t.nome}">${SITS.map(([v, r]) => `<option value="${v}"${s.sit === v ? ' selected' : ''}>${r}</option>`).join('')}</select></td>
+      <td data-l="Validade"><input type="date" data-cert="${t.id}" data-campo="val" value="${esc(s.val)}" aria-label="Validade da ${t.nome}"></td>
+      <td data-l="Situação" class="${s.sit ? '' : 'vazia'}">${st}</td>
+    </tr>`;
+  }).join('');
+
+  return `<div class="detalhe">
+    ${a.motivos.length > 1 ? `<p class="nota" style="margin:0 0 12px">${a.motivos.map(esc).join(' · ')}</p>` : ''}
+    <div class="blocos">
+      <div class="bloco"><h3>Cadastro na Receita</h3>${blocoCad}</div>
+      <div class="bloco"><h3>Dívida ativa (União e FGTS)</h3>${blocoPGFN}</div>
+      <div class="bloco"><h3>Devedor contumaz</h3>${blocoCont}</div>
+    </div>
+    <table class="certs"><thead><tr><th>Certidão</th><th>Emitir</th><th>Resultado</th><th>Validade</th><th>Situação</th></tr></thead><tbody>${linhasCert}</tbody></table>
+    <p class="nota">Ao clicar em Emitir, o CNPJ é copiado: é só colar no site. Confira a validade impressa na certidão.</p>
+    <div class="det-acoes">
+      <textarea data-nota="${f.cnpj}" placeholder="Observações sobre este fornecedor" aria-label="Observações">${esc(f.nota)}</textarea>
+      <button class="btn min" type="button" data-rechecar="${f.cnpj}">Rechecar</button>
+      <button class="btn min perigo" type="button" data-remover="${f.cnpj}">Remover</button>
+    </div>
+  </div>`;
+}
+
+function adicionar(texto) {
+  const {validos, invalidos} = extrairCNPJs(texto);
+  const novos = validos.filter(c => !estado.forn[c]);
+  novos.forEach(c => { estado.forn[c] = novoFornecedor(c); });
+  salvar();
+  const partes = [];
+  if (novos.length) partes.push(`${novos.length} CNPJ${novos.length > 1 ? 's' : ''} adicionado${novos.length > 1 ? 's' : ''}`);
+  if (validos.length - novos.length) partes.push(`${validos.length - novos.length} já estava${validos.length - novos.length > 1 ? 'm' : ''} na lista`);
+  if (invalidos.length) partes.push(`${invalidos.length} inválido${invalidos.length > 1 ? 's' : ''} (dígito não confere): ${invalidos.slice(0, 3).map(fmtCNPJ).join(', ')}${invalidos.length > 3 ? '…' : ''}`);
+  const msg = $('#msg-add');
+  msg.textContent = partes.length ? partes.join(' · ') + '.' : 'Não achei nenhum CNPJ no texto.';
+  msg.className = 'msg' + (!validos.length ? ' erro' : '');
+  if (novos.length) { filtro = 'todos'; enfileirar(novos); }
+  return novos.length;
+}
+
+/* ---------- exportar e backup */
+function baixarArquivo(nome, conteudo, tipo) {
+  const url = URL.createObjectURL(new Blob([conteudo], {type: tipo}));
+  const a = Object.assign(document.createElement('a'), {href: url, download: nome});
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+}
+function exportarCSV() {
+  const cab = ['CNPJ', 'Razão social', 'Status', 'Motivos', 'Situação cadastral', 'Regime', 'Município/UF', 'Dívida em cobrança (R$)',
+    'Dívida negociada/suspensa (R$)', 'Base PGFN', 'Devedor contumaz', ...CERTS.flatMap(t => [t.nome, t.nome + ' - validade']), 'Última consulta', 'Observação'];
+  const linhas = Object.values(estado.forn).map(f => {
+    const a = avaliar(f), c = f.cad, p = f.pgfn, ct = contumazDe(f.cnpj);
+    return [fmtCNPJ(f.cnpj), c?.razao, NIVEIS[a.nivel].rot, a.motivos.join(' | '), c?.situacao, c ? (c.mei ? 'MEI' : c.simples ? 'Simples' : c.regime || 'Fora do Simples') : '',
+      c?.municipio ? `${c.municipio}/${c.uf}` : '', p ? (p.consta ? p.cob : 0) : 'não conferida', p ? (p.consta ? p.reg : 0) : '', triBR(p?.base),
+      ct ? 'SIM' : ct === false ? 'não' : 'não conferido',
+      ...CERTS.flatMap(t => { const s = f.certs?.[t.id] || {}; return [(SITS.find(([v]) => v === s.sit) || ['', ''])[1], dataBR(s.val)]; }),
+      dataBR(f.cadEm), f.nota];
+  });
+  const csv = '﻿' + [cab, ...linhas].map(l => l.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
+  baixarArquivo(`fornecedores-${isoLocal()}.csv`, csv, 'text/csv;charset=utf-8');
+}
+
+/* ---------- eventos */
+$('#form-add').addEventListener('submit', e => {
+  e.preventDefault();
+  if (adicionar($('#cnpjs').value)) $('#cnpjs').value = '';
+});
+$('#exemplos').addEventListener('click', () => { $('#cnpjs').value = EXEMPLOS.map(fmtCNPJ).join('\n'); $('#cnpjs').focus(); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-escolher]'); if (b) document.getElementById(b.dataset.escolher).click(); });
+$('#arquivo').addEventListener('change', async e => {
+  const arq = e.target.files[0]; e.target.value = '';
+  if (!arq) return;
+  const bruto = await arq.arrayBuffer();
+  let texto = new TextDecoder('utf-8').decode(bruto);
+  if (texto.includes('�')) texto = new TextDecoder('windows-1252').decode(bruto);
+  adicionar(texto);
+});
+$('#placar').addEventListener('click', e => { const b = e.target.closest('[data-filtro]'); if (b) { filtro = b.dataset.filtro; render(); } });
+$('#vencimentos').addEventListener('click', e => {
+  const b = e.target.closest('[data-ir]');
+  if (!b) return;
+  filtro = 'todos'; busca = ''; $('#busca').value = ''; abertos.add(b.dataset.ir); render();
+  document.querySelector(`li[data-cnpj="${b.dataset.ir}"]`)?.scrollIntoView({behavior: 'smooth', block: 'start'});
+});
+$('#busca').addEventListener('input', e => { busca = e.target.value; render(); });
+$('#rechecar').addEventListener('click', e => {
+  const todos = Object.keys(estado.forn);
+  if (!todos.length) return;
+  const b = e.currentTarget;
+  if (todos.length > 150 && !b.dataset.confirmar) {
+    b.dataset.confirmar = '1'; b.textContent = `Confirmar: ${todos.length} consultas`;
+    setTimeout(() => { delete b.dataset.confirmar; b.textContent = 'Rechecar tudo'; }, 5000);
+    return;
+  }
+  delete b.dataset.confirmar; b.textContent = 'Rechecar tudo';
+  enfileirar(todos);
+});
+$('#exportar').addEventListener('click', () => { if (Object.keys(estado.forn).length) exportarCSV(); else avisar('A lista está vazia.'); });
+$('#backup').addEventListener('click', () => baixarArquivo(`confere-fornecedor-backup-${isoLocal()}.json`, JSON.stringify({versao: 1, ...estado}, null, 1), 'application/json'));
+$('#restaurar').addEventListener('change', async e => {
+  const arq = e.target.files[0]; e.target.value = '';
+  if (!arq) return;
+  try {
+    const j = JSON.parse(await arq.text());
+    if (!j.forn || typeof j.forn !== 'object') throw new Error();
+    let n = 0;
+    for (const [c, f] of Object.entries(j.forn)) {
+      if (!cnpjValido(c) || typeof f !== 'object') continue;
+      estado.forn[c] = {...novoFornecedor(c), ...f, cnpj: c,
+        certs: {...novoFornecedor(c).certs, ...(f.certs || {})}};
+      n++;
+    }
+    salvar(); render(); avisar(`${n} fornecedores restaurados.`);
+  } catch (err) { avisar('Esse arquivo não parece um backup do Confere Fornecedor.'); }
+});
+
+const ul = $('#lista');
+ul.addEventListener('click', async e => {
+  const abrir = e.target.closest('[data-abrir]');
+  if (abrir) { const c = abrir.dataset.abrir; abertos.has(c) ? abertos.delete(c) : abertos.add(c); render(); return; }
+  const cop = e.target.closest('[data-copiar]');
+  if (cop) { try { await navigator.clipboard.writeText(cop.dataset.copiar); avisar('CNPJ copiado. Cole no site que abriu.'); } catch (err) { avisar('CNPJ: ' + cop.dataset.copiar); } return; }
+  const rec = e.target.closest('[data-rechecar]');
+  if (rec) { enfileirar([rec.dataset.rechecar]); return; }
+  const rem = e.target.closest('[data-remover]');
+  if (rem) {
+    if (!rem.dataset.confirmar) { rem.dataset.confirmar = '1'; rem.textContent = 'Confirmar remoção'; setTimeout(() => { if (rem.isConnected) { delete rem.dataset.confirmar; rem.textContent = 'Remover'; } }, 4000); return; }
+    delete estado.forn[rem.dataset.remover]; abertos.delete(rem.dataset.remover); salvar(); render();
+  }
+});
+ul.addEventListener('change', e => {
+  const el = e.target, li = el.closest('.forn');
+  if (!li) return;
+  const f = estado.forn[li.dataset.cnpj];
+  if (!f) return;
+  if (el.dataset.cert) {
+    const c = f.certs[el.dataset.cert] || (f.certs[el.dataset.cert] = {sit: '', val: ''});
+    c[el.dataset.campo] = el.value;
+    const tipo = CERTS.find(t => t.id === el.dataset.cert);
+    if (el.dataset.campo === 'sit' && (el.value === 'negativa' || el.value === 'cpen') && !c.val && tipo.dias) c.val = somaDias(isoLocal(), tipo.dias);
+    if (el.dataset.campo === 'sit' && !el.value) c.val = '';
+    salvar(); el.blur(); render();
+  }
+});
+ul.addEventListener('input', e => {
+  const el = e.target;
+  if (el.dataset.nota && estado.forn[el.dataset.nota]) { estado.forn[el.dataset.nota].nota = el.value; salvar(); }
+});
+
+$('#cfg-base').value = estado.cfg.base;
+$('#cfg-salvar').addEventListener('click', async () => {
+  estado.cfg.base = $('#cfg-base').value.trim() || 'dados/'; salvar();
+  $('#msg-cfg').textContent = 'Recarregando…';
+  await carregarBases();
+  $('#msg-cfg').textContent = bases.meta ? `Base da PGFN carregada (${bases.meta.trimestre}).` : 'Não encontrei a base nesse endereço.';
+  enfileirar(Object.keys(estado.forn), true);
+});
+$('#apagar').addEventListener('click', e => {
+  const b = e.currentTarget, n = Object.keys(estado.forn).length;
+  if (!n) return;
+  if (!b.dataset.confirmar) { b.dataset.confirmar = '1'; b.textContent = `Confirmar: apagar ${n}`; setTimeout(() => { delete b.dataset.confirmar; b.textContent = 'Apagar todos os fornecedores'; }, 5000); return; }
+  estado.forn = {}; abertos.clear(); salvar(); render();
+  delete b.dataset.confirmar; b.textContent = 'Apagar todos os fornecedores';
+});
+
+/* ---------- início */
+const basesCarregadas = carregarBases().then(() => {
+  // quando sai uma base nova da PGFN, atualiza só a dívida ativa de quem já está na lista
+  if (bases.meta) enfileirar(Object.values(estado.forn).filter(f => f.pgfn?.base !== bases.meta.trimestre).map(f => f.cnpj), true);
+  agendar();
+});
+render();
+}
+</script>
+</body>
+</html>

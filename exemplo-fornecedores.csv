@@ -1,0 +1,4 @@
+Fornecedor;CNPJ;Observação
+Exemplo 1;00.000.000/0001-91;troque pelos seus fornecedores
+Exemplo 2;33.000.167/0001-01;o app aceita CNPJ com ou sem pontuação
+Exemplo 3;47960950000121;e lê o CNPJ em qualquer coluna

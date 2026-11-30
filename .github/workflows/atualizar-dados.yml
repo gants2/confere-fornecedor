@@ -1,0 +1,61 @@
+# Atualiza as bases públicas e publica o app no GitHub Pages.
+# Roda sozinho todo dia 6 (a PGFN publica a base a cada trimestre; rodar todo mês pega a nova assim que sai)
+# e também quando você clica em "Run workflow" na aba Actions.
+name: Atualizar dados e publicar
+
+on:
+  schedule:
+    - cron: "17 9 6 * *"   # dia 6 de cada mês, 06:17 em Brasília
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["index.html"]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Montar a pasta do site
+        run: |
+          mkdir -p site/dados
+          cp index.html site/
+          # guarda a última lista de contumazes do repositório, caso o site da Receita esteja fora do ar
+          if [ -f dados/contumazes.json ]; then cp dados/contumazes.json site/dados/; fi
+
+      - name: Baixar e processar as bases (PGFN e devedores contumazes)
+        run: python robo/atualizar_dados.py --saida site/dados
+
+      - name: Resumo
+        run: |
+          python -c "import json;m=json.load(open('site/dados/pgfn/meta.json'));print('Trimestre:',m['trimestre'],'| CNPJs:',m['cnpjs'],'| Inscrições:',m['inscricoes'])"
+          du -sh site
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  publicar:
+    needs: gerar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

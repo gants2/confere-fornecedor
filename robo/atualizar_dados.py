@@ -4,14 +4,19 @@
 Baixa as bases públicas e gera os arquivos que o app consulta:
 
   <saida>/pgfn/meta.json       dados da base (trimestre, data, totais)
-  <saida>/pgfn/0000.json ...   dívida ativa da União e do FGTS por CNPJ (10.000 arquivos)
+  <saida>/pgfn/0000.json ...   dívida ativa da União e do FGTS por CNPJ (10.000 arquivos, mais os
+                               prefixos de CNPJ alfanumérico que aparecerem na base)
   <saida>/contumazes.json      lista de devedores contumazes da Receita Federal
+  <saida>/status.json          quando o robô rodou e o que ele conseguiu atualizar
 
 Uso:
-  python robo/atualizar_dados.py --saida site/dados                 baixa tudo sozinho
-  python robo/atualizar_dados.py --saida dados --zip a.zip b.zip     usa ZIPs já baixados
+  python robo/atualizar_dados.py --saida site/dados                     baixa tudo sozinho
+  python robo/atualizar_dados.py --saida site/dados --cache cache-pgfn  reaproveita a base já processada
+                                                                        enquanto a PGFN não publicar outra
+  python robo/atualizar_dados.py --qual-trimestre                       só mostra o trimestre mais novo da PGFN
+  python robo/atualizar_dados.py --saida dados --zip a.zip b.zip        usa ZIPs já baixados
   python robo/atualizar_dados.py --saida dados --trimestre 2026_trimestre_03
-  python robo/atualizar_dados.py --saida dados --sem-pgfn            só a lista de contumazes
+  python robo/atualizar_dados.py --saida dados --sem-pgfn               só a lista de contumazes
 
 Só usa a biblioteca padrão do Python (3.9+). Fontes:
   PGFN  https://dadosabertos.pgfn.gov.br/  (dados abertos, atualização trimestral)
@@ -38,7 +43,13 @@ PGFN_RAIZ = "https://dadosabertos.pgfn.gov.br/"
 CONTUMAZES_URL = ("https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/acoes-e-programas/"
                   "programas-e-atividades/devedor-contumaz/lista-de-devedores-contumazes")
 DIGITOS_SHARD = 4
-UA = "Mozilla/5.0 (compatible; ConfereFornecedor/0.1; robo de dados abertos)"
+VERSAO_BASE = 2  # 2 = aceita CNPJ alfanumérico (IN RFB 2.229/2024, emitido desde 31/07/2026)
+CABECALHOS = {
+    "User-Agent": ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) "
+                   "Chrome/131.0 Safari/537.36 ConfereFornecedor/0.2 (dados abertos)"),
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.5",
+}
 NOMES_PADRAO = ["Dados_abertos_Nao_Previdenciario.zip", "Dados_abertos_Previdenciario.zip",
                 "Dados_abertos_FGTS.zip", "Dados_abertos_Sistema_SIDA.zip"]
 
@@ -57,10 +68,17 @@ CAMPOS_SAIDA = ["valor_em_cobranca", "inscricoes_em_cobranca", "valor_regulariza
                 "tipo_devedor (1=principal, 2=corresponsável, 4=solidário)", "receita_principal (índice em receitas)"]
 
 _TIRA_PONTUACAO = str.maketrans("", "", "./- \t\"'")
+_RE_CNPJ = re.compile(r"[0-9A-Z]{12}[0-9]{2}")
+_RE_CNPJ_MASCARA = re.compile(r"(?<![0-9A-Za-z])([0-9A-Z]{2}\.[0-9A-Z]{3}\.[0-9A-Z]{3}/[0-9A-Z]{4}-[0-9]{2})(?![0-9])")
 
 
 def log(msg):
-    print(time.strftime("%H:%M:%S"), msg, flush=True)
+    # vai para o stderr: o stdout fica livre para respostas como a de --qual-trimestre
+    print(time.strftime("%H:%M:%S"), msg, file=sys.stderr, flush=True)
+
+
+def agora():
+    return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
 
 
 def sem_acento(texto):
@@ -74,11 +92,12 @@ def norm_coluna(nome):
 
 
 def cnpj_valido(d):
-    if len(d) != 14 or not d.isdigit() or d == d[0] * 14:
+    """Valida CNPJ numérico ou alfanumérico: cada caractere vale o código ASCII menos 48."""
+    if not _RE_CNPJ.fullmatch(d or "") or (d.isdigit() and d == d[0] * 14):
         return False
 
     def dv(base, pesos):
-        resto = sum(int(a) * b for a, b in zip(base, pesos)) % 11
+        resto = sum((ord(a) - 48) * b for a, b in zip(base, pesos)) % 11
         return "0" if resto < 2 else str(11 - resto)
 
     p1 = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
@@ -90,7 +109,7 @@ def cnpj_valido(d):
 # ---------------------------------------------------------------- rede
 
 def abrir(url, timeout=60):
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    req = urllib.request.Request(url, headers=CABECALHOS)
     return urllib.request.urlopen(req, timeout=timeout)
 
 
@@ -104,9 +123,10 @@ def baixar_texto(url, tentativas=3):
                     return bruto.decode(enc)
                 except UnicodeDecodeError:
                     continue
-        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
             log(f"  falha ao abrir {url} ({e}); tentativa {n}/{tentativas}")
-            time.sleep(5 * n)
+            if n < tentativas:
+                time.sleep(5 * n)
     raise RuntimeError(f"não consegui abrir {url}")
 
 
@@ -126,20 +146,29 @@ def baixar_arquivo(url, destino, tentativas=3):
                         log(f"  {os.path.basename(destino)}: {total >> 20} MB")
             log(f"  baixado {os.path.basename(destino)} ({total >> 20} MB)")
             return destino
-        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
             log(f"  falha no download de {url} ({e}); tentativa {n}/{tentativas}")
-            time.sleep(15 * n)
+            if n < tentativas:
+                time.sleep(15 * n)
     raise RuntimeError(f"não consegui baixar {url}")
+
+
+def trimestre_mais_novo(tentativas=3):
+    """Nome da pasta trimestral mais nova da PGFN (ex.: 2026_trimestre_03), ou None se não der para ver."""
+    try:
+        indice = baixar_texto(PGFN_RAIZ, tentativas)
+    except RuntimeError:
+        return None
+    pastas = sorted(set(re.findall(r"(\d{4}_trimestre_\d{2})", indice)))
+    return pastas[-1] if pastas else None
 
 
 def descobrir_arquivos(trimestre=None):
     """Acha a pasta trimestral mais recente da PGFN e os ZIPs dentro dela."""
     if not trimestre:
-        indice = baixar_texto(PGFN_RAIZ)
-        pastas = sorted(set(re.findall(r"(\d{4}_trimestre_\d{2})", indice)))
-        if not pastas:
-            raise RuntimeError("não achei pastas AAAA_trimestre_TT no índice da PGFN; use --trimestre")
-        trimestre = pastas[-1]
+        trimestre = trimestre_mais_novo()
+        if not trimestre:
+            raise RuntimeError("não consegui ler o índice da PGFN (ou ele não tem pastas AAAA_trimestre_TT); use --trimestre")
     pasta = PGFN_RAIZ + trimestre + "/"
     urls = []
     try:
@@ -281,8 +310,8 @@ def processar_zip(caminho, agg, receitas, contagem, limite=0):
                         break
                     if len(linha) < n_col:
                         continue
-                    doc = linha[c_doc].translate(_TIRA_PONTUACAO)
-                    if len(doc) != 14 or not doc.isdigit():
+                    doc = linha[c_doc].translate(_TIRA_PONTUACAO).upper()
+                    if len(doc) != 14 or not _RE_CNPJ.fullmatch(doc):
                         continue  # CPF (mascarado na base) ou linha inválida
                     valor = ler_valor(linha[c_val]) if c_val is not None else 0.0
                     tsit = linha[c_tsit] if c_tsit is not None else ""
@@ -331,10 +360,11 @@ def gravar_indice(agg, receitas, saida, meta):
     shutil.rmtree(tmp, ignore_errors=True)
     os.makedirs(tmp)
     grupos = {}
-    for doc, r in agg.items():
+    for doc in agg:
         grupos.setdefault(doc[:DIGITOS_SHARD], []).append(doc)
-    for n in range(10 ** DIGITOS_SHARD):
-        prefixo = str(n).zfill(DIGITOS_SHARD)
+    # todos os prefixos numéricos existem (arquivo vazio = nada consta); os alfanuméricos, só os que aparecem
+    prefixos = {str(n).zfill(DIGITOS_SHARD) for n in range(10 ** DIGITOS_SHARD)} | set(grupos)
+    for prefixo in sorted(prefixos):
         dados = {}
         for doc in sorted(grupos.get(prefixo, [])):
             r = agg[doc]
@@ -349,7 +379,7 @@ def gravar_indice(agg, receitas, saida, meta):
     os.replace(tmp, pasta)
 
 
-def atualizar_pgfn(saida, zips, trimestre, limite, minimo_cnpjs=100_000):
+def gerar_base(saida, zips, trimestre, limite, minimo_cnpjs):
     temporaria = None
     baixou_sozinho = not zips
     try:
@@ -389,12 +419,13 @@ def atualizar_pgfn(saida, zips, trimestre, limite, minimo_cnpjs=100_000):
             raise RuntimeError(f"só {len(agg)} CNPJs na base; esperava mais de {minimo_cnpjs}. Nada foi publicado")
         inscricoes = sum(r[N_COB] + r[N_REG] for r in agg.values())
         meta = {
-            "versao": 1,
+            "versao": VERSAO_BASE,
+            "alfanumerico": True,
             "fonte": "PGFN – Dados abertos da Dívida Ativa da União e do FGTS",
             "url_fonte": PGFN_RAIZ,
             "trimestre": trimestre or "informado manualmente",
             "arquivos": [os.path.basename(z) for z in por_tipo.values()],
-            "gerado_em": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+            "gerado_em": agora(),
             "linhas_lidas": linhas,
             "cnpjs": len(agg),
             "inscricoes": inscricoes,
@@ -404,9 +435,55 @@ def atualizar_pgfn(saida, zips, trimestre, limite, minimo_cnpjs=100_000):
         }
         gravar_indice(agg, receitas, saida, meta)
         log(f"PGFN: {len(agg):,} CNPJs e {inscricoes:,} inscrições gravados em {saida}/pgfn".replace(",", "."))
+        return meta
     finally:
         if temporaria:
             shutil.rmtree(temporaria, ignore_errors=True)
+
+
+def ler_meta(pasta):
+    """meta.json de uma base já processada nesta versão do robô, ou None."""
+    try:
+        with open(os.path.join(pasta, "meta.json"), encoding="utf-8") as f:
+            m = json.load(f)
+    except (OSError, ValueError):
+        return None
+    return m if isinstance(m, dict) and m.get("versao", 1) >= VERSAO_BASE and m.get("trimestre") else None
+
+
+def copiar_base(origem, destino):
+    tmp = destino.rstrip("/\\") + ".copia"
+    shutil.rmtree(tmp, ignore_errors=True)
+    shutil.copytree(origem, tmp)
+    shutil.rmtree(destino, ignore_errors=True)
+    os.replace(tmp, destino)
+
+
+def atualizar_pgfn(saida, zips, trimestre, limite, cache=None, minimo_cnpjs=100_000):
+    """Gera saida/pgfn. Com cache: reaproveita a base já processada quando a PGFN não publicou outra,
+    e usa a última base boa se o download falhar. Devolve um resumo para o status.json."""
+    pasta = os.path.join(saida, "pgfn")
+    usa_cache = bool(cache) and not zips and not limite
+    if usa_cache:
+        m = ler_meta(cache)
+        if m and (not trimestre or m["trimestre"] == trimestre):
+            copiar_base(cache, pasta)
+            log(f"PGFN: base do {m['trimestre']} já processada (cache); nada novo para baixar")
+            return {"origem": "cache", "trimestre": m["trimestre"], "cnpjs": m.get("cnpjs"),
+                    "gerado_em": m.get("gerado_em")}
+    try:
+        meta = gerar_base(saida, zips, trimestre, limite, minimo_cnpjs)
+    except RuntimeError as e:
+        m = ler_meta(cache) if usa_cache else None
+        if not m:
+            raise
+        copiar_base(cache, pasta)
+        log(f"PGFN: {e}. Publico a última base boa ({m['trimestre']})")
+        return {"origem": "cache-antigo", "trimestre": m["trimestre"], "cnpjs": m.get("cnpjs"),
+                "gerado_em": m.get("gerado_em"), "aviso": str(e)}
+    if usa_cache:
+        copiar_base(pasta, cache)
+    return {"origem": "nova", "trimestre": meta["trimestre"], "cnpjs": meta["cnpjs"], "gerado_em": meta["gerado_em"]}
 
 
 # ---------------------------------------------------------------- devedores contumazes
@@ -416,20 +493,22 @@ def extrair_contumazes(pagina):
     texto = html.unescape(re.sub(r"<[^>]+>", " | ", pagina))
     texto = re.sub(r"\s+", " ", texto)
     achados, vistos = [], set()
-    padrao = re.compile(r"(\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2})")
-    partes = list(padrao.finditer(texto))
+    partes = list(_RE_CNPJ_MASCARA.finditer(texto))
     for i, m in enumerate(partes):
-        doc = re.sub(r"\D", "", m.group(1))
+        doc = re.sub(r"[^0-9A-Z]", "", m.group(1))
         if doc in vistos or not cnpj_valido(doc):
             continue
         fim = partes[i + 1].start() if i + 1 < len(partes) else min(len(texto), m.end() + 400)
         trecho = texto[m.end():fim]
         data = re.search(r"(\d{2}/\d{2}/\d{4})", trecho)
-        nome = trecho[:data.start()] if data else trecho[:160]
-        nome = re.sub(r"[|·•]+", " ", nome).strip(" -–:;,")
+        if not data:
+            continue  # cada linha da lista traz CNPJ, nome e data; um CNPJ solto na página não é da lista
+        nome = re.sub(r"[|·•]+", " ", trecho[:data.start()]).strip(" -–:;,")
         nome = re.sub(r"\s+", " ", nome)[:160]
+        if len(re.findall(r"[A-Za-zÀ-ú]", nome)) < 3:
+            continue
         vistos.add(doc)
-        achados.append({"cnpj": doc, "nome": nome, "desde": data.group(1) if data else ""})
+        achados.append({"cnpj": doc, "nome": nome, "desde": data.group(1)})
     return achados
 
 
@@ -441,17 +520,29 @@ def atualizar_contumazes(saida):
             raise RuntimeError("nenhum CNPJ encontrado na página")
     except RuntimeError as e:
         log(f"Contumazes: não atualizei ({e}); mantenho o arquivo anterior, se houver")
-        if not os.path.exists(destino):
+        anterior = {}
+        try:
+            with open(destino, encoding="utf-8") as f:
+                anterior = json.load(f)
+        except (OSError, ValueError):
+            pass
+        if not anterior:
+            anterior = {"fonte": CONTUMAZES_URL, "atualizado_em": None, "empresas": [], "erro": str(e)}
             with open(destino, "w", encoding="utf-8") as f:
-                json.dump({"fonte": CONTUMAZES_URL, "atualizado_em": None, "empresas": [],
-                           "erro": str(e)}, f, ensure_ascii=False, indent=1)
-        return False
+                json.dump(anterior, f, ensure_ascii=False, indent=1)
+        return {"ok": False, "erro": str(e), "empresas": len(anterior.get("empresas") or []),
+                "atualizado_em": anterior.get("atualizado_em")}
+    momento = agora()
     with open(destino, "w", encoding="utf-8") as f:
-        json.dump({"fonte": CONTUMAZES_URL,
-                   "atualizado_em": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-                   "empresas": empresas}, f, ensure_ascii=False, indent=1)
+        json.dump({"fonte": CONTUMAZES_URL, "atualizado_em": momento, "empresas": empresas},
+                  f, ensure_ascii=False, indent=1)
     log(f"Contumazes: {len(empresas)} empresas gravadas em {destino}")
-    return True
+    return {"ok": True, "empresas": len(empresas), "atualizado_em": momento}
+
+
+def gravar_status(saida, status):
+    with open(os.path.join(saida, "status.json"), "w", encoding="utf-8") as f:
+        json.dump(status, f, ensure_ascii=False, indent=1)
 
 
 def main():
@@ -459,20 +550,34 @@ def main():
     ap.add_argument("--saida", default="dados", help="pasta de saída (padrão: dados)")
     ap.add_argument("--zip", nargs="*", default=[], help="ZIPs da PGFN já baixados")
     ap.add_argument("--trimestre", help="pasta da PGFN, ex.: 2026_trimestre_03")
+    ap.add_argument("--cache", help="pasta com a última base processada (reaproveitada se a PGFN não mudou)")
+    ap.add_argument("--qual-trimestre", action="store_true", help="só mostra o trimestre mais novo da PGFN")
     ap.add_argument("--sem-pgfn", action="store_true", help="não atualiza a dívida ativa")
     ap.add_argument("--sem-contumazes", action="store_true", help="não atualiza a lista de contumazes")
     ap.add_argument("--limite-linhas", type=int, default=0, help="para testes: lê só N linhas")
     a = ap.parse_args()
-    os.makedirs(a.saida, exist_ok=True)
-    if not a.sem_contumazes:
-        atualizar_contumazes(a.saida)
-    if not a.sem_pgfn:
+    if a.qual_trimestre:
         try:
-            atualizar_pgfn(a.saida, a.zip, a.trimestre, a.limite_linhas)
+            print(trimestre_mais_novo() or "desconhecido")
+        except Exception as e:  # nunca derruba o workflow por isso
+            log(f"não consegui ver o trimestre: {e}")
+            print("desconhecido")
+        return 0
+    os.makedirs(a.saida, exist_ok=True)
+    status = {"rodou_em": agora(), "versao_robo": 2}
+    if not a.sem_contumazes:
+        status["contumazes"] = atualizar_contumazes(a.saida)
+    codigo = 0
+    if not a.sem_pgfn:
+        trimestre = a.trimestre if a.trimestre and a.trimestre != "desconhecido" else None
+        try:
+            status["pgfn"] = atualizar_pgfn(a.saida, a.zip, trimestre, a.limite_linhas, a.cache)
         except RuntimeError as e:
             log(f"ERRO na base da PGFN: {e}")
-            return 1
-    return 0
+            status["pgfn"] = {"origem": "falhou", "erro": str(e)}
+            codigo = 1
+    gravar_status(a.saida, status)
+    return codigo
 
 
 if __name__ == "__main__":

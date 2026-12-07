@@ -1,0 +1,15 @@
+{
+ "rodou_em": "2026-12-07T13:08:17+00:00",
+ "versao_robo": 2,
+ "contumazes": {
+  "ok": true,
+  "empresas": 25,
+  "atualizado_em": "2026-12-07T13:08:20+00:00"
+ },
+ "pgfn": {
+  "origem": "nova",
+  "trimestre": "2026_trimestre_03",
+  "cnpjs": 7088652,
+  "gerado_em": "2026-12-07T13:21:56+00:00"
+ }
+}

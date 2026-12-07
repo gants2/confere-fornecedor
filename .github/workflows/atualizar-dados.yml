@@ -1,18 +1,26 @@
 # Atualiza as bases públicas e publica o app no GitHub Pages.
-# Roda sozinho todo dia 6 (a PGFN publica a base a cada trimestre; rodar todo mês pega a nova assim que sai)
-# e também quando você clica em "Run workflow" na aba Actions.
+# Roda sozinho toda segunda-feira e também quando você clica em "Run workflow" na aba Actions.
+# A base da PGFN é trimestral: o robô guarda a última base processada (cache) e só baixa de novo
+# quando sai um trimestre novo; se a PGFN estiver fora do ar, publica a última base boa.
+# No fim, salva a lista de contumazes e o status no repositório: isso serve de reserva e mantém
+# o agendamento ativo (o GitHub desliga agendamentos de repositório público parado há 60 dias).
 name: Atualizar dados e publicar
 
 on:
   schedule:
-    - cron: "17 9 6 * *"   # dia 6 de cada mês, 06:17 em Brasília
+    - cron: "17 9 * * 1"   # toda segunda, 06:17 em Brasília
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["index.html"]
+    paths:
+      - "index.html"
+      - "manifest.webmanifest"
+      - "icones/**"
+      - "robo/**"
+      - ".github/workflows/atualizar-dados.yml"
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -35,20 +43,64 @@ jobs:
         run: |
           mkdir -p site/dados
           cp index.html site/
-          # guarda a última lista de contumazes do repositório, caso o site da Receita esteja fora do ar
+          if [ -f manifest.webmanifest ]; then cp manifest.webmanifest site/; fi
+          if [ -d icones ]; then cp -r icones site/; fi
+          # última lista de contumazes salva no repositório, caso o site da Receita esteja fora do ar
           if [ -f dados/contumazes.json ]; then cp dados/contumazes.json site/dados/; fi
 
+      - name: Ver qual é a base mais nova da PGFN
+        id: tri
+        run: |
+          T="$(python robo/atualizar_dados.py --qual-trimestre || true)"
+          if [ -z "$T" ]; then T=desconhecido; fi
+          echo "Trimestre mais novo: $T"
+          echo "trimestre=$T" >> "$GITHUB_OUTPUT"
+
+      - name: Recuperar a base já processada
+        uses: actions/cache/restore@v4
+        with:
+          path: cache-pgfn
+          key: pgfn-v2-${{ steps.tri.outputs.trimestre }}
+          restore-keys: pgfn-v2-
+
       - name: Baixar e processar as bases (PGFN e devedores contumazes)
-        run: python robo/atualizar_dados.py --saida site/dados
+        id: robo
+        run: |
+          python robo/atualizar_dados.py --saida site/dados --cache cache-pgfn --trimestre "${{ steps.tri.outputs.trimestre }}"
+          ORIGEM="$(python -c "import json;print(json.load(open('site/dados/status.json'))['pgfn']['origem'])")"
+          echo "origem=$ORIGEM" >> "$GITHUB_OUTPUT"
+
+      - name: Guardar a base processada para as próximas execuções
+        if: steps.robo.outputs.origem == 'nova'
+        uses: actions/cache/save@v4
+        with:
+          path: cache-pgfn
+          key: pgfn-v2-${{ steps.tri.outputs.trimestre }}
 
       - name: Resumo
         run: |
-          python -c "import json;m=json.load(open('site/dados/pgfn/meta.json'));print('Trimestre:',m['trimestre'],'| CNPJs:',m['cnpjs'],'| Inscrições:',m['inscricoes'])"
+          python -c "import json;m=json.load(open('site/dados/pgfn/meta.json'));s=json.load(open('site/dados/status.json'));print('Trimestre:',m['trimestre'],'| CNPJs:',m['cnpjs'],'| Inscrições:',m['inscricoes'],'| Origem:',s['pgfn']['origem']);print('Contumazes:',s.get('contumazes'))"
           du -sh site
 
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
+
+      - name: Salvar lista de contumazes e status no repositório
+        if: ${{ !cancelled() }}
+        run: |
+          if [ ! -f site/dados/status.json ]; then exit 0; fi
+          mkdir -p dados
+          cp site/dados/status.json dados/status.json
+          if [ -f site/dados/contumazes.json ]; then cp site/dados/contumazes.json dados/contumazes.json; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dados/status.json dados/contumazes.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Robô: status e lista de devedores contumazes"
+          if ! git push origin HEAD:main; then
+            git pull --rebase origin main && git push origin HEAD:main || echo "não consegui salvar agora; tenta de novo na próxima execução"
+          fi
 
   publicar:
     needs: gerar

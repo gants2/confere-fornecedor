@@ -1,6 +1,131 @@
 {
  "fonte": "https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/acoes-e-programas/programas-e-atividades/devedor-contumaz/lista-de-devedores-contumazes",
- "atualizado_em": null,
- "empresas": [],
- "erro": "ainda não atualizada pelo robô"
+ "atualizado_em": "2026-12-07T12:52:32+00:00",
+ "empresas": [
+  {
+   "cnpj": "04901277000146",
+   "nome": "BELLAVANA INDUSTRIA, COMERCIO, IMPORTACAO, EXPORTACAO DE TABACOS LTDA",
+   "desde": "24/06/2026"
+  },
+  {
+   "cnpj": "30263756000194",
+   "nome": "EAGLE DISTRIBUIDORA DE CIGARROS LTDA",
+   "desde": "13/07/2026"
+  },
+  {
+   "cnpj": "86723467000185",
+   "nome": "MITKA COMERCIAL E EXPORTACAO LTDA",
+   "desde": "13/07/2026"
+  },
+  {
+   "cnpj": "00310087000101",
+   "nome": "Q&B SERVICOS S.A.",
+   "desde": "28/07/2026"
+  },
+  {
+   "cnpj": "12764122000133",
+   "nome": "DISCOM DISTRIBUIDORA DE COMBUSTIVEIS E COMERCIO LTDA",
+   "desde": "28/07/2026"
+  },
+  {
+   "cnpj": "23326010000117",
+   "nome": "XODO COMERCIAL LTDA",
+   "desde": "28/07/2026"
+  },
+  {
+   "cnpj": "18457433000136",
+   "nome": "R5 COMERCIO E SERVICOS LTDA",
+   "desde": "28/07/2026"
+  },
+  {
+   "cnpj": "01759142000108",
+   "nome": "PANTERA DISTRIBUIDORA DE COMBUSTIVEIS S/A",
+   "desde": "28/07/2026"
+  },
+  {
+   "cnpj": "28892842000114",
+   "nome": "COMPANHIA USINA DO OUTEIRO",
+   "desde": "28/07/2026"
+  },
+  {
+   "cnpj": "11441933000130",
+   "nome": "ARAGUAIA DISTRIBUIDORA DE COMBUSTIVEIS S/A",
+   "desde": "28/07/2026"
+  },
+  {
+   "cnpj": "05935048000105",
+   "nome": "USINA SAO PAULO ENERGIA E ETANOL S.A.",
+   "desde": "28/07/2026"
+  },
+  {
+   "cnpj": "63326474000148",
+   "nome": "COSME E LAVOR LTDA - EM RECUPERACAO JUDICIAL",
+   "desde": "28/07/2026"
+  },
+  {
+   "cnpj": "40778979000148",
+   "nome": "POSTO LIDER LTDA",
+   "desde": "28/07/2026"
+  },
+  {
+   "cnpj": "01509653000163",
+   "nome": "AUTO POSTO NAGOYA LTDA",
+   "desde": "28/07/2026"
+  },
+  {
+   "cnpj": "60659190000185",
+   "nome": "ALFREDO FANTINI INDUSTRIA E COMERCIO LTDA",
+   "desde": "31/07/2026"
+  },
+  {
+   "cnpj": "09553423000103",
+   "nome": "M-1 DISTRIBUIDORA DE CIGARROS LTDA",
+   "desde": "31/07/2026"
+  },
+  {
+   "cnpj": "09459727000106",
+   "nome": "JSBX DISTRIBUIDORA DE CIGARROS E DERIVADOS DE TABACO LTDA",
+   "desde": "31/07/2026"
+  },
+  {
+   "cnpj": "28274157000124",
+   "nome": "CIBRASA INDUSTRIA E COMERCIO DE TABACOS SA",
+   "desde": "31/07/2026"
+  },
+  {
+   "cnpj": "02303536000101",
+   "nome": "MINERACAO CARAVAGGIO LTDA",
+   "desde": "05/08/2026"
+  },
+  {
+   "cnpj": "11689292000138",
+   "nome": "PORTO SEGURO NEGOCIOS, EMPREENDIMENTOS E PARTICIPACOES SA",
+   "desde": "05/08/2026"
+  },
+  {
+   "cnpj": "14188007000193",
+   "nome": "INDUSTRIA E COMERCIO REI LTDA",
+   "desde": "24/09/2026"
+  },
+  {
+   "cnpj": "68881150000195",
+   "nome": "PHOENIX INDUSTRIA E COMERCIO DE TABACOS LTDA. - FALIDO",
+   "desde": "24/09/2026"
+  },
+  {
+   "cnpj": "65533192000147",
+   "nome": "SUDAMAX INDUSTRIA E COMERCIO DE CIGARROS LTDA",
+   "desde": "24/09/2026"
+  },
+  {
+   "cnpj": "39495676000139",
+   "nome": "CABO FRIENSE INDUSTRIA COMERCIO DE CIGARROS LTDA",
+   "desde": "13/10/2026"
+  },
+  {
+   "cnpj": "12778043000181",
+   "nome": "BRASITA CIGARROS INDUSTRIA E COMERCIO LTDA",
+   "desde": "13/10/2026"
+  }
+ ]
 }

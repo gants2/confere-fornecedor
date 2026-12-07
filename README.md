@@ -1,25 +1,37 @@
-# Confere Fornecedor (v0.1)
+# Confere Fornecedor (v0.2)
 
 **App no ar:** https://gants2.github.io/confere-fornecedor/
 
 App que confere se os seus fornecedores estão em dia com o governo: cadastro na Receita, dívida ativa da União e do FGTS (PGFN), lista de devedores contumazes e validade das certidões.
 
-## Usar agora
+## Usar
 
-1. Abra o `index.html` no navegador (Chrome, Edge ou Safari).
-2. Cole os CNPJs ou importe uma planilha CSV e clique em **Conferir**.
+1. Abra o app no navegador (Chrome, Edge ou Safari). No celular, dá para "Adicionar à tela inicial" e usar como app.
+2. Cole os CNPJs (ou as chaves de acesso das notas) e clique em **Conferir**. Também dá para importar:
+   - planilha de fornecedores em CSV ou Excel (.xlsx), por exemplo a exportada do sistema da loja; o nome fantasia vira o apelido do fornecedor;
+   - XMLs das notas de compra (NF-e), soltos ou num ZIP: o app soma quanto você compra de cada fornecedor e mostra quanto das compras vem de fornecedor em risco.
 
-Aberto direto do computador, o app já consulta o cadastro na Receita e controla as certidões. A dívida ativa e a lista de devedores contumazes entram quando o app é publicado junto com o robô (abaixo).
+Tudo é lido no próprio navegador; nada é enviado para fora.
 
-## Publicar com tudo automático (grátis, no GitHub)
+## O que o app faz sozinho
 
-1. Crie uma conta em github.com e um repositório **público** (o GitHub Pages grátis exige isso; o código e as bases são públicos, e a sua lista de fornecedores nunca sai do seu navegador).
-2. Envie todos os arquivos desta pasta, inclusive `.github/workflows/atualizar-dados.yml`. Se a pasta `.github` não subir, crie o arquivo pelo site (Add file › Create new file) com esse mesmo caminho e cole o conteúdo.
-3. Em Settings › Pages, escolha **Source: GitHub Actions**.
-4. Em Actions › "Atualizar dados e publicar", clique em **Run workflow**. A primeira vez leva uns 20 a 40 minutos.
-5. O link do app aparece em Settings › Pages (algo como `https://seu-usuario.github.io/nome-do-repo/`).
+- Reconsulta o cadastro de cada fornecedor a cada 30 dias (dá para mudar em Ajustes) e consulta na hora quem ficou sem consulta.
+- Avisa quando um fornecedor muda de situação (CNPJ inapto, entrou na dívida ativa, entrou na lista de contumazes) e guarda o histórico.
+- Quando sai uma base nova da PGFN, atualiza a dívida ativa de todo mundo.
+- Aceita o CNPJ alfanumérico (com letras), emitido pela Receita desde 31/07/2026.
 
-Depois disso o robô roda sozinho todo dia 6 do mês: baixa a base nova da PGFN quando sair, atualiza a lista de contumazes e republica o app. Se o download vier incompleto, ele não publica nada e o app continua com a base anterior.
+## Publicação e robô (GitHub)
+
+O workflow `.github/workflows/atualizar-dados.yml` roda toda segunda-feira (e quando você clica em **Run workflow** na aba Actions):
+
+1. vê qual é o trimestre mais novo da PGFN e só baixa a base de novo quando sai um trimestre novo (a base processada fica guardada no cache do GitHub);
+2. atualiza a lista de devedores contumazes da Receita;
+3. publica o app no GitHub Pages;
+4. salva `dados/contumazes.json` e `dados/status.json` no repositório. Isso serve de reserva se o site da Receita estiver fora do ar e mantém o agendamento ativo (o GitHub desliga agendamentos de repositório público parado há 60 dias).
+
+Se a PGFN estiver fora do ar, o robô publica a última base boa. O app mostra no topo se o robô ficou parado ou se a base ficou velha.
+
+Para publicar do zero: repositório **público**, Settings › Pages › **Source: GitHub Actions**, e Actions › "Atualizar dados e publicar" › **Run workflow** (a primeira vez leva uns 20 a 40 minutos).
 
 ### Se o robô não conseguir baixar da PGFN
 
@@ -27,7 +39,9 @@ Baixe os ZIPs do trimestre em dadosabertos.pgfn.gov.br e rode no seu computador 
 
     python robo/atualizar_dados.py --saida dados --zip Dados_abertos_*.zip
 
-Depois publique o `index.html` junto com a pasta `dados/` gerada.
+### Se a lista de devedores contumazes não carregar
+
+Em **Ajustes**, cole o conteúdo da página da lista na Receita (Ctrl+A, Ctrl+C). O app usa a lista mais recente entre a do robô e a colada.
 
 ## O que cada carimbo quer dizer
 
@@ -38,14 +52,13 @@ Depois publique o `index.html` junto com a pasta `dados/` gerada.
 
 ## Fontes e limites
 
-- Cadastro: dados abertos do CNPJ via BrasilAPI. É grátis e pede uso moderado, de pessoa real; não serve para varrer milhares de CNPJs.
+- Cadastro: dados abertos do CNPJ via BrasilAPI (com Minha Receita e CNPJá de reserva). É grátis e pede uso moderado. As consultas gratuitas podem ainda não trazer CNPJ alfanumérico; nesse caso o app indica o comprovante no site da Receita.
 - Dívida ativa: dados abertos da PGFN, atualizados a cada trimestre. Não incluem débitos que ainda estão na Receita sem inscrição, nem dívidas estaduais e municipais.
 - Devedores contumazes: lista pública da Receita Federal (LC 225/2026).
 - A lista de fornecedores fica salva só no navegador de quem usa. Use **Salvar backup** de vez em quando.
 
 ## Próximos passos
 
+- Lista compartilhada entre as pessoas da loja (planilha Google por trás, como no app de reposição).
+- Alerta por e-mail ou WhatsApp quando um fornecedor mudar de situação.
 - Certidões automáticas (CND federal, FGTS, trabalhista, estadual) por API paga.
-- Login e lista compartilhada entre as pessoas da empresa.
-- Alerta por e-mail ou WhatsApp quando um fornecedor mudar de status.
-- Ler os XMLs das notas de compra e montar a lista de fornecedores sozinho.

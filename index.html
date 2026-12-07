@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Confere Fornecedor</title>
+<meta name="description" content="Confere se os seus fornecedores estão em dia com o governo: cadastro na Receita, dívida ativa, devedores contumazes e certidões.">
+<meta name="theme-color" content="#151515">
+<meta name="apple-mobile-web-app-title" content="Confere">
+<link rel="icon" href="icones/icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icones/icone-180.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Sofia+Sans+Condensed:wght@700;800&display=swap" rel="stylesheet">
@@ -16,6 +22,7 @@
 --bg:#121213;--ink:#f0f0f0;--muted:#a6aab0;--line:#2d2d30;--panel:#1b1b1e;--band:#000000;
 --accent:#ff6a3d;--accent-ink:#1a0a05;--ok:#4cc38a;--warn:#f0a640;--risk:#ff6b6b;--inc:#9fabb8;--busy:#86a6ff}}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f-body);overflow-x:clip}
 a{color:inherit}
 .band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
@@ -40,11 +47,12 @@ button{cursor:pointer}
 /* entrada */
 .entrada .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start}
 .sub{font-size:17px;max-width:62ch;margin:14px 0 0;color:var(--muted)}
-form label.rot{display:block;font-weight:600;margin-bottom:6px}
+form label.rot,.cfg label.rot{display:block;font-weight:600;margin-bottom:6px}
 textarea,input[type=text],input[type=url],input[type=search],input[type=date],select{
   width:100%;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);padding:10px 12px;font-size:16px}
 textarea{min-height:132px;resize:vertical;font-variant-numeric:tabular-nums}
 textarea:focus,input:focus,select:focus{border-color:var(--ink);outline:none}
+form.solta textarea{border-color:var(--accent);border-style:dashed;background:var(--panel)}
 .acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:8px;
   border:1.5px solid var(--ink);background:transparent;font-weight:600;text-decoration:none;white-space:nowrap}
@@ -53,6 +61,7 @@ textarea:focus,input:focus,select:focus{border-color:var(--ink);outline:none}
 .btn.link{border-color:transparent;text-decoration:underline;padding:0 6px}
 .btn.perigo{border-color:var(--risk);color:var(--risk)}
 .btn:disabled{opacity:.5;cursor:default}
+.dica-arq{font-size:13px;color:var(--muted);margin:10px 0 0;max-width:62ch}
 .msg{min-height:1.5em;margin:10px 0 0;font-size:14px}
 .msg.erro{color:var(--risk)}
 
@@ -78,21 +87,34 @@ textarea:focus,input:focus,select:focus{border-color:var(--ink);outline:none}
 /* lista */
 .painel{padding-top:0}
 .ferr{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:0 0 14px;padding-top:8px;border-top:1.5px solid var(--ink)}
-.ferr .busca{flex:1 1 260px;max-width:420px}
+.ferr .filtros{display:flex;flex-wrap:wrap;gap:8px;flex:1 1 420px;max-width:620px}
+.ferr .busca{flex:1 1 220px}
+.ferr select{flex:0 1 230px;width:auto;min-height:38px;padding:6px 10px;font-size:14px}
 .ferr .grupo{display:flex;flex-wrap:wrap;gap:8px}
+.progresso{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);margin:0 0 12px}
+.progresso progress{flex:0 1 260px;height:8px;accent-color:var(--busy)}
+.mudancas{border:1.5px solid var(--warn);border-left-width:6px;border-radius:8px;padding:12px 14px;margin:0 0 14px;background:var(--panel)}
+.mudancas.piora{border-color:var(--risk)}
+.mudancas strong{display:block}
+.mudancas ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+.mudancas .acoes{margin-top:8px}
+.resumo{font-size:14px;margin:0 0 12px;color:var(--muted)}
+.resumo b{color:var(--ink);font-weight:600}.resumo b.txt-risco{color:var(--risk)}
 ul.lista{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .forn{border-bottom:1px solid var(--line)}
-.linha{all:unset;box-sizing:border-box;display:grid;grid-template-columns:118px minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1.3fr) 20px;
+.linha{all:unset;box-sizing:border-box;display:grid;grid-template-columns:132px minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1.3fr) 20px;
   gap:14px;align-items:center;width:100%;padding:14px 4px;cursor:pointer}
 .linha:hover{background:var(--panel)}
 .linha:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
 .nome strong{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.nome small{font-variant-numeric:tabular-nums;white-space:nowrap}
+.nome small{display:block;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tags{display:flex;flex-wrap:wrap;gap:6px}
 .tag{font-size:12px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:2px 9px;white-space:nowrap}
 .tag.mau{border-color:var(--risk);color:var(--risk)}
+.tag.novo{border-color:var(--warn);color:var(--warn)}.tag.novo.mau{border-color:var(--risk);color:var(--risk)}
 .motivo{font-size:14px}
 .motivo em{font-style:normal;color:var(--muted)}
+.motivos-todos,.so-impressao{display:none}
 .seta{width:10px;height:10px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .15s}
 .linha[aria-expanded=true] .seta{transform:rotate(-135deg)}
 .carimbo{display:inline-block;justify-self:start;font:800 15px/1 var(--f-title);text-transform:uppercase;letter-spacing:.02em;
@@ -106,7 +128,7 @@ ul.lista{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 
 /* detalhe */
 .detalhe{padding:6px 4px 22px}
-.blocos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.blocos{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
 .bloco{background:var(--panel);border-radius:10px;padding:14px 16px}
 .bloco h3{margin-bottom:8px}
 dl{margin:0;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:4px 12px;font-size:14px}
@@ -114,6 +136,11 @@ dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere}
 .valor{font:800 26px/1.05 var(--f-title);font-variant-numeric:tabular-nums}
 .valor.mau{color:var(--risk)}.valor.meio{color:var(--warn)}.valor.bom{color:var(--ok)}
 .nota{font-size:13px;color:var(--muted);margin:8px 0 0}
+.sub-h{margin:18px 0 4px;font-size:18px}
+.hist{list-style:none;margin:0;padding:0;font-size:14px}
+.hist li{display:flex;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}
+.hist time{color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.hist .piora{color:var(--risk)}.hist .melhora{color:var(--ok)}
 table{width:100%;border-collapse:collapse;font-size:14px;margin-top:14px}
 th{text-align:left;font-weight:600;color:var(--muted);border-bottom:1px solid var(--line);padding:8px 6px}
 td{border-bottom:1px solid var(--line);padding:8px 6px;vertical-align:middle}
@@ -122,6 +149,7 @@ td select,td input{min-height:40px;padding:6px 8px;font-size:16px}
 .mini{font-size:13px;font-weight:600;white-space:nowrap}
 .mini.ok{color:var(--ok)}.mini.atencao{color:var(--warn)}.mini.risco{color:var(--risk)}.mini.nada{color:var(--muted);font-weight:400}
 .det-acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+.det-acoes input[type=text]{flex:1 1 200px;max-width:300px;min-height:44px}
 .det-acoes textarea{min-height:44px;flex:1 1 280px}
 
 /* explicações */
@@ -135,6 +163,8 @@ td select,td input{min-height:40px;padding:6px 8px;font-size:16px}
 details{margin-top:12px;background:var(--bg);border-radius:10px;padding:14px 16px}
 summary{cursor:pointer;font-weight:600;min-height:28px}
 .cfg{display:grid;gap:10px;margin-top:12px}
+.cfg .sep{border-top:1px solid var(--line);margin:8px 0 0;padding-top:12px}
+.cfg textarea{min-height:90px}
 footer{padding:22px max(5vw,16px) 36px;font-size:13px;color:var(--muted)}
 footer .wrap{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-between}
 .aviso{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;
@@ -144,7 +174,6 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-betw
 @media (max-width:980px){
   .entrada .wrap{grid-template-columns:minmax(0,1fr)}
   .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .blocos{grid-template-columns:minmax(0,1fr)}
   .dois{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:720px){
@@ -154,6 +183,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-betw
   .placar button:first-child{grid-column:span 2}
   .placar button:nth-child(-n+2){border-bottom:1.5px solid var(--line)}
   .placar button:nth-child(2){border-right:0}
+  .ferr select{flex:1 1 100%}
 }
 @media (max-width:600px){
   table{font-size:13px}.certs thead{display:none}
@@ -162,6 +192,26 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-betw
   .certs td:nth-child(5){grid-column:1 / -1}.certs td.vazia{display:none}
   .cards{grid-template-columns:minmax(0,1fr)}
   .marca{font-size:21px}
+  .det-acoes input[type=text]{max-width:none}
+}
+
+/* impressão: relatório limpo da lista (respeita o filtro e a busca) */
+@media print{
+  :root{color-scheme:light;--bg:#fff;--ink:#000;--muted:#444;--line:#bbb;--panel:#fff;--ok:#0b7a46;--warn:#8a4700;--risk:#b0141a;--inc:#444}
+  body{font-size:10.5pt}
+  .topo,.entrada form,.entrada h1,.entrada .sub,.venc,.dica,.ferr,.progresso,.mudancas,.info,footer,.aviso,.seta,.det-acoes,
+  .certs th:nth-child(2),.certs td:nth-child(2),.certs th:nth-child(3),.certs td:nth-child(3),.certs th:nth-child(4),.certs td:nth-child(4),
+  .nao-imprimir,#vazio{display:none!important}
+  .band{padding:0 0 10px}
+  .entrada .wrap{display:block}
+  .so-impressao{display:block;margin:0 0 12px}.so-impressao h2{font-size:18pt}.so-impressao p{margin:4px 0 0;font-size:9.5pt;color:#444}
+  .placar{margin:0 0 6px}.placar button{padding:6px 8px}.placar b{font-size:20pt}
+  .linha{grid-template-columns:120px minmax(0,1.5fr) minmax(0,.7fr) minmax(0,1.6fr);padding:7px 0}
+  .linha .motivo{display:none}.motivos-todos{display:block;font-size:9.5pt}
+  .carimbo{transform:none;font-size:10pt;padding:3px 5px 2px}
+  .forn,.bloco,.hist li{break-inside:avoid}
+  .detalhe{padding:0 0 10px}.bloco{border:1px solid #bbb}
+  a{text-decoration:none}
 }
 </style>
 </head>
@@ -184,17 +234,20 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-betw
   <section class="band entrada">
     <div class="wrap">
       <div>
+        <div class="so-impressao" id="cab-impressao"></div>
         <h1>Seus fornecedores estão em dia com o governo?</h1>
-        <p class="sub">Cole os CNPJs. O app consulta o cadastro na Receita, a dívida ativa da União e do FGTS e a lista de devedores contumazes, e controla a validade das certidões de cada um.</p>
+        <p class="sub">Cole os CNPJs, importe a planilha de fornecedores ou os XMLs das notas de compra. O app consulta o cadastro na Receita, a dívida ativa da União e do FGTS e a lista de devedores contumazes, e controla a validade das certidões de cada um.</p>
         <form id="form-add" autocomplete="off">
-          <label class="rot" for="cnpjs" style="margin-top:20px">CNPJs, um por linha (com ou sem pontuação)</label>
-          <textarea id="cnpjs" placeholder="00.000.000/0001-91&#10;33000167000101"></textarea>
+          <label class="rot" for="cnpjs" style="margin-top:20px">CNPJs ou chaves de acesso de notas, um por linha</label>
+          <textarea id="cnpjs" placeholder="00.000.000/0001-91&#10;12.ABC.345/01DE-35&#10;Distribuidora Exemplo; 33.000.167/0001-01"></textarea>
           <div class="acoes">
             <button class="btn prim" type="submit">Conferir</button>
-            <button class="btn" type="button" data-escolher="arquivo">Importar planilha (CSV)</button>
-            <input type="file" id="arquivo" accept=".csv,.txt,text/csv,text/plain" hidden>
+            <button class="btn" type="button" data-escolher="arquivo">Importar arquivo</button>
+            <input type="file" id="arquivo" multiple hidden
+              accept=".csv,.txt,.xlsx,.xls,.xml,.zip,text/csv,text/plain,text/xml,application/xml,application/zip,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
             <button class="btn link" type="button" id="exemplos">Testar com exemplos</button>
           </div>
+          <p class="dica-arq">Aceita planilha (CSV ou Excel .xlsx), XML de nota de compra (NF-e) ou ZIP com os XMLs; dá para arrastar os arquivos até aqui. Tudo é lido neste navegador: nada é enviado para fora. Com as notas, o app soma quanto você compra de cada fornecedor.</p>
           <p class="msg" id="msg-add" role="status" aria-live="polite"></p>
         </form>
       </div>
@@ -212,15 +265,28 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-betw
   <section class="band painel">
     <div class="wrap">
       <div class="ferr">
-        <input class="busca" type="search" id="busca" placeholder="Buscar por nome ou CNPJ" aria-label="Buscar fornecedor">
+        <div class="filtros">
+          <input class="busca" type="search" id="busca" placeholder="Buscar por nome, apelido ou CNPJ" aria-label="Buscar fornecedor">
+          <select id="ordem" aria-label="Ordem da lista">
+            <option value="situacao">Ordem: situação</option>
+            <option value="nome">Ordem: nome</option>
+            <option value="compras">Ordem: maiores compras</option>
+            <option value="divida">Ordem: maior dívida</option>
+            <option value="consulta">Ordem: consulta mais antiga</option>
+          </select>
+        </div>
         <div class="grupo">
           <button class="btn min" type="button" id="rechecar">Rechecar tudo</button>
           <button class="btn min" type="button" id="exportar">Exportar planilha</button>
+          <button class="btn min" type="button" id="imprimir">Imprimir</button>
           <button class="btn min" type="button" id="backup">Salvar backup</button>
           <button class="btn min" type="button" data-escolher="restaurar">Restaurar backup</button>
           <input type="file" id="restaurar" accept=".json,application/json" hidden>
         </div>
       </div>
+      <div class="progresso" id="progresso" hidden><progress id="prog" max="1" value="0"></progress><span id="prog-txt"></span></div>
+      <div class="mudancas" id="mudancas" role="status" hidden></div>
+      <p class="resumo" id="resumo" hidden></p>
       <ul class="lista" id="lista"></ul>
       <p class="vazio" id="vazio" hidden></p>
     </div>
@@ -233,21 +299,33 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-betw
         <div class="card"><h3>Cadastro na Receita</h3><p>Situação do CNPJ (ativa, inapta, suspensa, baixada), Simples ou MEI, atividade e cidade. Nota de empresa inapta ou baixada pode ser considerada inidônea e travar o crédito.</p></div>
         <div class="card"><h3>Dívida ativa federal</h3><p>Base pública da PGFN, atualizada a cada trimestre, com débitos de tributos federais, previdência e FGTS. Separa o que está em cobrança do que está negociado, suspenso ou garantido.</p></div>
         <div class="card"><h3>Devedor contumaz</h3><p>Lista pública da Receita (LC 225/2026) com as empresas que deixam de pagar imposto de forma reiterada e sem justificativa. Quem entra perde benefícios e pode ter o CNPJ suspenso.</p></div>
-        <div class="card"><h3>Certidões</h3><p>A prova oficial de regularidade. O app abre o site certo, copia o CNPJ para você colar, guarda o resultado e avisa quando a certidão vai vencer.</p></div>
+        <div class="card"><h3>Certidões e mudanças</h3><p>O app abre o site de cada certidão, copia o CNPJ, guarda o resultado e avisa quando vai vencer. Também reconfere o cadastro sozinho de tempos em tempos e avisa quando um fornecedor muda de situação.</p></div>
       </div>
       <div class="dois">
         <div>
           <h2>Por que isso pesa a partir de 2027</h2>
           <p>Em 2027 a CBS substitui o PIS e a Cofins. Pela LC 214/2025, o crédito de IBS e CBS de quem compra fica ligado ao pagamento do imposto daquela venda: pelo fornecedor, pelo split payment ou pelo próprio comprador.</p>
           <p>Comprar de quem está irregular não é proibido, mas pode custar o seu crédito. Enquanto o split payment e o recolhimento pelo comprador não estiverem implantados, vale a regra de transição (art. 48): o crédito sai com o imposto destacado corretamente na nota. O split payment deve começar opcional, entre empresas, no 2º semestre de 2027.</p>
+          <p>Importando os XMLs das notas de compra, o app mostra quanto do que você compra vem de fornecedores em risco.</p>
         </div>
         <div>
           <h2>Limites desta versão</h2>
           <p>A base da PGFN é trimestral e não mostra débitos que ainda estão na Receita sem inscrição, nem dívidas com estados e municípios. Por isso o carimbo só vira <strong>Nada consta</strong> quando a dívida federal foi conferida pela base ou por uma CND válida.</p>
+          <p>O app aceita o CNPJ alfanumérico (com letras, emitido desde 31/07/2026), mas as consultas gratuitas de cadastro podem ainda não trazer esses números; nesse caso ele indica o site da Receita.</p>
           <p>Os dados ficam só neste navegador. Salve um backup de vez em quando.</p>
           <details id="ajustes">
             <summary>Ajustes</summary>
             <div class="cfg">
+              <p class="nota" id="robo-status" style="margin:0"></p>
+              <label class="rot" for="cfg-minha">CNPJ da sua empresa</label>
+              <input type="text" id="cfg-minha" spellcheck="false" placeholder="Separa as notas de compra das notas que você emitiu">
+              <label class="rot" for="cfg-reconsulta">Reconsultar o cadastro sozinho</label>
+              <select id="cfg-reconsulta">
+                <option value="15">a cada 15 dias</option>
+                <option value="30">a cada 30 dias</option>
+                <option value="60">a cada 60 dias</option>
+                <option value="0">nunca (só quando eu pedir)</option>
+              </select>
               <label class="rot" for="cfg-base">Endereço da pasta de dados (gerada pelo robô)</label>
               <input type="text" id="cfg-base" spellcheck="false">
               <div class="acoes" style="margin-top:0">
@@ -255,6 +333,16 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-betw
                 <button class="btn min perigo" type="button" id="apagar">Apagar todos os fornecedores</button>
               </div>
               <p class="msg" id="msg-cfg" role="status"></p>
+              <div class="sep">
+                <label class="rot" for="cont-manual">A lista de devedores contumazes não carregou?</label>
+                <p class="nota" style="margin:0 0 8px">Abra a <a id="link-contumazes" target="_blank" rel="noopener">lista da Receita</a>, selecione tudo (Ctrl+A), copie e cole aqui. O app usa a lista mais recente entre a do robô e a colada.</p>
+                <textarea id="cont-manual" placeholder="Cole aqui o conteúdo da página da Receita"></textarea>
+                <div class="acoes" style="margin-top:8px">
+                  <button class="btn min" type="button" id="cont-usar">Usar esta lista</button>
+                  <button class="btn min link" type="button" id="cont-limpar" hidden>Voltar a usar só a do robô</button>
+                </div>
+                <p class="msg" id="msg-cont" role="status"></p>
+              </div>
             </div>
           </details>
         </div>
@@ -266,7 +354,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-betw
 <footer>
   <div class="wrap">
     <span>Fontes: Receita Federal (CNPJ, via BrasilAPI), PGFN (dados abertos da dívida ativa) e Receita Federal (lista de devedores contumazes). O app ajuda a triar fornecedores; quem prova a regularidade é a certidão oficial.</span>
-    <span>Confere Fornecedor v0.1</span>
+    <span id="versao">Confere Fornecedor v0.2</span>
   </div>
 </footer>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
@@ -275,6 +363,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-betw
 {
 const $ = (s, el = document) => el.querySelector(s);
 const CHAVE = 'confere-fornecedor:v1';
+const DIA = 864e5;
 const EXEMPLOS = ['00000000000191', '33000167000101', '47960950000121'];
 const NIVEIS = {
   risco: {rot: 'Risco', ordem: 0}, atencao: {rot: 'Atenção', ordem: 1}, incompleto: {rot: 'Incompleto', ordem: 2},
@@ -296,104 +385,331 @@ const CERTS = [
 const SITS = [['', 'Não registrada'], ['negativa', 'Negativa'], ['cpen', 'Positiva c/ efeito de negativa'], ['positiva', 'Positiva (com débito)']];
 const LINKS = {
   contumazes: 'https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/acoes-e-programas/programas-e-atividades/devedor-contumaz/lista-de-devedores-contumazes',
-  pgfn: 'https://www.gov.br/pgfn/pt-br/assuntos/divida-ativa-da-uniao/transparencia-fiscal-1/bem-vindo-a-lista-de-devedores'
+  pgfn: 'https://www.gov.br/pgfn/pt-br/assuntos/divida-ativa-da-uniao/transparencia-fiscal-1/bem-vindo-a-lista-de-devedores',
+  comprovante: 'https://solucoes.receita.fazenda.gov.br/Servicos/cnpjreva/cnpjreva_Solicitacao.asp'
 };
 
 /* ---------- utilidades */
 const soDigitos = s => String(s ?? '').replace(/\D/g, '');
-function cnpjValido(d) {
-  if (!/^\d{14}$/.test(d) || /^(\d)\1{13}$/.test(d)) return false;
+const normCNPJ = s => String(s ?? '').toUpperCase().replace(/[^0-9A-Z]/g, '');
+const ehAlfa = c => /[A-Z]/.test(c);
+// CNPJ numérico ou alfanumérico (IN RFB 2.229/2024): cada caractere vale o código ASCII menos 48
+function cnpjValido(c) {
+  if (!/^[0-9A-Z]{12}\d{2}$/.test(c) || /^(\d)\1{13}$/.test(c)) return false;
   const dv = base => {
     const pesos = base.length === 12 ? [5,4,3,2,9,8,7,6,5,4,3,2] : [6,5,4,3,2,9,8,7,6,5,4,3,2];
-    const resto = [...base].reduce((s, c, i) => s + Number(c) * pesos[i], 0) % 11;
+    const resto = [...base].reduce((s, ch, i) => s + (ch.charCodeAt(0) - 48) * pesos[i], 0) % 11;
     return resto < 2 ? '0' : String(11 - resto);
   };
-  const d1 = dv(d.slice(0, 12));
-  return d.slice(12) === d1 + dv(d.slice(0, 12) + d1);
+  const d1 = dv(c.slice(0, 12));
+  return c.slice(12) === d1 + dv(c.slice(0, 12) + d1);
 }
-const fmtCNPJ = d => d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
+// chave de acesso de 44 posições (NF-e, CT-e): o CNPJ de quem emitiu fica nas posições 7 a 20
+function chaveValida(ch) {
+  if (!/^[0-9A-Z]{43}\d$/.test(ch)) return false;
+  let soma = 0, peso = 2;
+  for (let i = 42; i >= 0; i--) { soma += (ch.charCodeAt(i) - 48) * peso; peso = peso === 9 ? 2 : peso + 1; }
+  const resto = soma % 11;
+  return Number(ch[43]) === (resto < 2 ? 0 : 11 - resto) && cnpjValido(ch.slice(6, 20));
+}
+const fmtCNPJ = c => String(c).replace(/^(.{2})(.{3})(.{3})(.{4})(.{2})$/, '$1.$2.$3/$4-$5');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const brl = v => Number(v || 0).toLocaleString('pt-BR', {style: 'currency', currency: 'BRL', maximumFractionDigits: 0});
+function brlCurto(v) {
+  const n = Number(v || 0);
+  if (n >= 1e6) return `R$ ${(n / 1e6).toLocaleString('pt-BR', {maximumFractionDigits: 1})} mi`;
+  if (n >= 1e4) return `R$ ${(n / 1e3).toLocaleString('pt-BR', {maximumFractionDigits: 1})} mil`;
+  return brl(n);
+}
 const dataBR = iso => { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : String(iso || ''); };
 const mesBR = n => n ? `${String(n % 100).padStart(2, '0')}/${Math.floor(n / 100)}` : '';
 const triBR = t => String(t || '').replace(/^(\d{4})_trimestre_0?(\d)$/, '$2º trimestre de $1');
 const isoLocal = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const somaDias = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); return isoLocal(new Date(y, m - 1, d + n)); };
+const ts = s => { const t = Date.parse(s || ''); return isNaN(t) ? 0 : t; };
 function diasAte(iso) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return null;
   const [y, m, d] = iso.split('-').map(Number);
   const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
-  return Math.round((new Date(y, m - 1, d) - hoje) / 86400000);
+  return Math.round((new Date(y, m - 1, d) - hoje) / DIA);
 }
+const haDias = iso => { const t = ts(iso); return t ? Math.floor((Date.now() - t) / DIA) : null; };
+const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+const semAcento = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '');
+const mesmoNome = (a, b) => { const n = s => semAcento(s).toUpperCase().replace(/[^A-Z0-9]/g, ''); return !!a && !!b && n(a) === n(b); };
 const espera = ms => new Promise(r => setTimeout(r, ms));
 let tAviso;
-function avisar(txt) { const a = $('#aviso'); a.textContent = txt; a.classList.add('on'); clearTimeout(tAviso); tAviso = setTimeout(() => a.classList.remove('on'), 3200); }
+function avisar(txt) { const a = $('#aviso'); a.textContent = txt; a.classList.add('on'); clearTimeout(tAviso); tAviso = setTimeout(() => a.classList.remove('on'), 3600); }
+function decodificar(bytes) {
+  try { return new TextDecoder('utf-8', {fatal: true}).decode(bytes); }
+  catch (e) { return new TextDecoder('windows-1252').decode(bytes); }
+}
 
-function extrairCNPJs(texto) {
-  // aceita 00.000.000/0001-91, 00000000000191 e o número sem os zeros da frente (como o Excel salva)
-  const validos = [], invalidos = [];
-  for (const tok of String(texto).match(/\d[\d./-]*\d/g) || []) {
+/* ---------- achar CNPJs (e nomes) em texto, planilhas e chaves de acesso */
+const RE_NUM = /\d[\d./-]*\d/g;
+const RE_ALFA = /[0-9A-Za-z][0-9A-Za-z./-]*[0-9A-Za-z]/g;
+const RE_CHAVE = /(^|[^0-9A-Za-z])((?:[0-9A-Z]{4}[ .]?){10}[0-9A-Z]{4})(?![0-9A-Za-z])/g;
+const RE_MASCARA = /^[0-9A-Z]{2}\.[0-9A-Z]{3}\.[0-9A-Z]{3}\/[0-9A-Z]{4}-\d{2}$/i;
+function cnpjsDoTexto(texto) {
+  const achados = [], ruins = [];
+  let resto = String(texto ?? '');
+  resto = resto.replace(RE_CHAVE, (m, antes, ch) => {
+    const k = ch.replace(/[ .]/g, '');
+    if (!chaveValida(k)) return m;
+    achados.push(k.slice(6, 20));
+    return antes + ' ';
+  });
+  for (const tok of resto.match(RE_NUM) || []) {
     const d = soDigitos(tok);
-    if (d.length === 14) (cnpjValido(d) ? validos : invalidos).push(d);
-    else if ((d.length === 12 || d.length === 13) && /^\d+$/.test(tok) && cnpjValido(d.padStart(14, '0'))) validos.push(d.padStart(14, '0'));
+    if (d.length === 14) (cnpjValido(d) ? achados : ruins).push(d);
+    // o Excel costuma comer os zeros da frente
+    else if ((d.length === 12 || d.length === 13) && /^\d+$/.test(tok) && cnpjValido(d.padStart(14, '0'))) achados.push(d.padStart(14, '0'));
   }
-  return {validos: [...new Set(validos)], invalidos: [...new Set(invalidos)]};
+  for (const tok of resto.match(RE_ALFA) || []) {
+    if (!/[A-Za-z]/.test(tok)) continue; // só números: já tratado acima
+    const c = normCNPJ(tok);
+    if (!/^[0-9A-Z]{12}\d{2}$/.test(c)) continue;
+    const mascara = RE_MASCARA.test(tok);
+    if (!mascara && (tok.length !== 14 || !/\d/.test(c.slice(0, 12)))) continue;
+    if (cnpjValido(c)) achados.push(c); else if (mascara) ruins.push(c);
+  }
+  const limpo = resto
+    .replace(RE_ALFA, t => /[A-Za-z]/.test(t) && cnpjValido(normCNPJ(t)) ? ' ' : t)
+    .replace(RE_NUM, t => { const d = soDigitos(t); return d.length >= 12 && d.length <= 14 ? ' ' : t; });
+  return {achados, ruins, resto: limpo.replace(/\s+/g, ' ').trim()};
+}
+function dividirLinha(linha, sep) {
+  const cel = []; let atual = '', aspas = false;
+  for (let i = 0; i < linha.length; i++) {
+    const ch = linha[i];
+    if (aspas) {
+      if (ch === '"') { if (linha[i + 1] === '"') { atual += '"'; i++; } else aspas = false; }
+      else atual += ch;
+    } else if (ch === '"' && !atual.trim()) aspas = true;
+    else if (ch === sep) { cel.push(atual.trim()); atual = ''; }
+    else atual += ch;
+  }
+  cel.push(atual.trim());
+  return cel;
+}
+function lerTabela(texto) {
+  const linhas = String(texto).replace(/^﻿/, '').split(/\r?\n/).filter(l => l.trim());
+  const amostra = linhas.slice(0, 30).join('\n');
+  const [sep, qt] = [';', '\t', ','].map(s => [s, amostra.split(s).length - 1]).sort((a, b) => b[1] - a[1])[0];
+  return linhas.map(l => qt ? dividirLinha(l, sep) : [l.trim()]);
+}
+function lerLinhas(linhas) {
+  // cada linha com um CNPJ só pode trazer também o nome (apelido) do fornecedor
+  const validos = new Set(), invalidos = new Set(), nomes = new Map();
+  let col = {};
+  const ehTexto = t => (t.match(/[A-Za-zÀ-ú]/g) || []).length >= 3 && !/@|https?:|www\./i.test(t) &&
+    !/^(isento|ativo|ativa|inativo|sim|n[aã]o|matriz|filial|fornecedor|cliente)$/i.test(t);
+  for (const cel of linhas) {
+    const porCel = cel.map(c => cnpjsDoTexto(c));
+    const achados = [...new Set(porCel.flatMap(r => r.achados))];
+    const ruins = porCel.flatMap(r => r.ruins);
+    if (!achados.length && !ruins.length) { // talvez seja o cabeçalho
+      const k = cel.map(c => semAcento(c).toLowerCase().trim());
+      const acha = re => k.findIndex(x => re.test(x));
+      const cand = {apelido: acha(/fantasia|apelido/), nome: acha(/^(fornecedor|nome|empresa)\b/), razao: acha(/razao/)};
+      if (Object.values(cand).some(i => i >= 0)) col = cand;
+      continue;
+    }
+    achados.forEach(c => validos.add(c)); ruins.forEach(c => invalidos.add(c));
+    if (achados.length !== 1) continue;
+    let nome = '';
+    for (const i of [col.apelido, col.nome, col.razao]) {
+      if (i >= 0 && cel[i] && !porCel[i].achados.length && ehTexto(cel[i])) { nome = cel[i]; break; }
+    }
+    for (let i = 0; !nome && i < cel.length; i++) {
+      const t = (porCel[i].achados.length ? porCel[i].resto : cel[i]).replace(/^[\s\-–—:|,;·]+|[\s\-–—:|,;·]+$/g, '');
+      if (ehTexto(t)) nome = t;
+    }
+    if (nome) nomes.set(achados[0], nome.slice(0, 80));
+  }
+  return {validos: [...validos], invalidos: [...invalidos], nomes};
+}
+
+/* ---------- arquivos: ZIP, Excel (.xlsx) e XML de NF-e, tudo aqui no navegador */
+async function lerZip(u8) {
+  if (typeof DecompressionStream === 'undefined') throw new Error('este navegador não abre arquivos compactados; atualize o navegador ou extraia os arquivos antes');
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  let fim = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { fim = i; break; }
+  if (fim < 0) throw new Error('arquivo compactado inválido');
+  const total = dv.getUint16(fim + 10, true);
+  let p = dv.getUint32(fim + 16, true);
+  const dec = new TextDecoder(), lista = [];
+  for (let n = 0; n < total && p + 46 <= u8.length && dv.getUint32(p, true) === 0x02014b50; n++) {
+    const flags = dv.getUint16(p + 8, true), metodo = dv.getUint16(p + 10, true), comp = dv.getUint32(p + 20, true);
+    const lNome = dv.getUint16(p + 28, true), lExtra = dv.getUint16(p + 30, true), lCom = dv.getUint16(p + 32, true);
+    const local = dv.getUint32(p + 42, true);
+    const nome = dec.decode(u8.subarray(p + 46, p + 46 + lNome));
+    p += 46 + lNome + lExtra + lCom;
+    lista.push({nome, ler: async () => {
+      if (flags & 1) throw new Error('arquivo com senha');
+      if (comp === 0xFFFFFFFF) throw new Error('arquivo grande demais');
+      const ini = local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true);
+      const dados = u8.subarray(ini, ini + comp);
+      if (metodo === 0) return dados.slice();
+      if (metodo !== 8) throw new Error('tipo de compactação não suportado');
+      const fluxo = new Blob([dados]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      return new Uint8Array(await new Response(fluxo).arrayBuffer());
+    }});
+  }
+  return lista;
+}
+const numeroTexto = v => { // CNPJ salvo como número no Excel pode vir em notação científica
+  if (!/^-?\d+(\.\d+)?(E[+-]?\d+)?$/i.test(v)) return v;
+  const n = Number(v);
+  return Number.isSafeInteger(n) ? String(n) : v;
+};
+async function xlsxParaLinhas(u8) {
+  const itens = await lerZip(u8);
+  const xml = async it => new DOMParser().parseFromString(decodificar(await it.ler()), 'application/xml');
+  const tags = (el, t) => [...el.getElementsByTagNameNS('*', t)];
+  const ss = itens.find(i => i.nome.toLowerCase() === 'xl/sharedstrings.xml');
+  const textos = ss ? tags(await xml(ss), 'si').map(si => tags(si, 't').map(t => t.textContent).join('')) : [];
+  const linhas = [];
+  for (const it of itens.filter(i => /^xl\/worksheets\/sheet\d*\.xml$/i.test(i.nome))) {
+    for (const row of tags(await xml(it), 'row')) {
+      const cel = [];
+      for (const c of tags(row, 'c')) {
+        const t = c.getAttribute('t'), v = tags(c, 'v')[0]?.textContent ?? '';
+        const s = t === 's' ? textos[Number(v)] ?? '' : t === 'inlineStr' ? tags(c, 't').map(x => x.textContent).join('')
+          : t === 'str' || t === 'e' ? v : t === 'b' ? (v === '1' ? 'SIM' : 'NÃO') : numeroTexto(v);
+        const letras = (c.getAttribute('r') || '').replace(/\d+/g, '').toUpperCase();
+        const idx = letras ? [...letras].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1 : cel.length;
+        cel[idx] = String(s).trim();
+      }
+      const cheia = Array.from(cel, x => x ?? '');
+      if (cheia.some(Boolean)) linhas.push(cheia);
+    }
+  }
+  if (!linhas.length) throw new Error('planilha vazia');
+  return linhas;
+}
+function lerXML(texto) {
+  const doc = new DOMParser().parseFromString(texto, 'application/xml');
+  if (doc.getElementsByTagName('parsererror').length) return {erro: 'XML ilegível'};
+  const el = (pai, tag) => pai ? pai.getElementsByTagNameNS('*', tag)[0] || null : null;
+  const tx = (pai, tag) => (el(pai, tag)?.textContent || '').trim();
+  const dia = s => (String(s).match(/^\d{4}-\d{2}-\d{2}/) || [''])[0];
+  const valor = s => { const n = parseFloat(s); return isFinite(n) ? n : 0; };
+  const inf = el(doc, 'infNFe');
+  if (!inf) {
+    const ev = el(doc, 'infEvento');
+    if (ev) return tx(ev, 'tpEvento') === '110111' ? {cancela: tx(ev, 'chNFe')} : {ignora: true};
+    const res = el(doc, 'resNFe'); // resumo baixado da SEFAZ (distribuição de documentos)
+    if (res) return {chave: tx(res, 'chNFe'), emit: normCNPJ(tx(res, 'CNPJ')), nome: tx(res, 'xNome'), fantasia: '', dest: '',
+      data: dia(tx(res, 'dhEmi')), valor: valor(tx(res, 'vNF')), tpNF: tx(res, 'tpNF'), fin: '', mod: '55', cancelada: tx(res, 'cSitNFe') === '3'};
+    if (el(doc, 'infCte') || el(doc, 'infNFSe') || el(doc, 'infDPS')) return {ignora: true};
+    return {erro: 'não é uma NF-e'};
+  }
+  const ide = el(inf, 'ide'), emit = el(inf, 'emit'), dest = el(inf, 'dest'), prot = el(doc, 'infProt');
+  const cStat = tx(prot, 'cStat');
+  return {
+    chave: (inf.getAttribute('Id') || '').replace(/^NFe/i, '') || tx(prot, 'chNFe'),
+    emit: normCNPJ(tx(emit, 'CNPJ')), nome: tx(emit, 'xNome'), fantasia: tx(emit, 'xFant'), dest: normCNPJ(tx(dest, 'CNPJ')),
+    data: dia(tx(ide, 'dhEmi') || tx(ide, 'dEmi')), valor: valor(tx(el(inf, 'ICMSTot'), 'vNF')),
+    tpNF: tx(ide, 'tpNF'), fin: tx(ide, 'finNFe'), mod: tx(ide, 'mod'), cancelada: !!cStat && !['100', '150'].includes(cStat)
+  };
 }
 
 /* ---------- estado salvo no navegador */
 function carregar() {
+  const cfg0 = {base: 'dados/', ordem: 'situacao', reconsulta: 30, minhaEmpresa: ''};
   try {
     const s = JSON.parse(localStorage.getItem(CHAVE));
-    if (s && s.forn) return {forn: s.forn, cfg: {base: 'dados/', ...(s.cfg || {})}};
+    if (s && s.forn) return {forn: s.forn, cfg: {...cfg0, ...(s.cfg || {})}};
   } catch (e) { /* sem armazenamento */ }
-  return {forn: {}, cfg: {base: 'dados/'}};
+  return {forn: {}, cfg: cfg0};
 }
 const estado = carregar();
-let avisouSalvar = false;
+let avisouSalvar = false, tSalvar;
 function salvar() {
+  clearTimeout(tSalvar);
   try { localStorage.setItem(CHAVE, JSON.stringify(estado)); }
   catch (e) { if (!avisouSalvar) { avisouSalvar = true; avisar('Este navegador não deixou salvar. Use "Salvar backup".'); } }
 }
+const salvarDepois = () => { clearTimeout(tSalvar); tSalvar = setTimeout(salvar, 500); };
 function novoFornecedor(cnpj) {
   return {cnpj, add: new Date().toISOString(), cad: null, cadEm: null, cadErro: '', pgfn: null, pgfnEm: null, pgfnErro: '',
-          certs: Object.fromEntries(CERTS.map(t => [t.id, {sit: '', val: ''}])), nota: ''};
+          certs: Object.fromEntries(CERTS.map(t => [t.id, {sit: '', val: ''}])), nota: '', apelido: '', nomeNota: '',
+          notas: {}, foto: null, hist: [], novo: false};
 }
 
 /* ---------- bases públicas geradas pelo robô */
-const bases = {meta: null, metaErro: 'carregando', cont: null, contErro: 'carregando', raizes: new Map(), shards: new Map()};
-function urlBase() { let b = (estado.cfg.base || 'dados/').trim(); if (!b.endsWith('/')) b += '/'; return b; }
+const bases = {meta: null, metaErro: 'carregando', cont: null, contErro: 'carregando', contFonte: '', status: null,
+               raizes: new Map(), shards: new Map()};
+// bases do site publicado: uma cópia do app aberta do computador (sem a pasta dados/) busca a base daqui
+const BASE_PUBLICA = 'https://gants2.github.io/confere-fornecedor/dados/';
+let baseEmUso = '';
+function basePreferida() { let b = (estado.cfg.base || 'dados/').trim(); if (!b.endsWith('/')) b += '/'; return b; }
+const urlBase = () => baseEmUso || basePreferida();
 async function pegarJSON(url) {
   const r = await fetch(url, {cache: 'no-cache'});
   if (!r.ok) throw new Error('HTTP ' + r.status);
   return r.json();
 }
+const lerBases = base => Promise.allSettled(['pgfn/meta.json', 'contumazes.json', 'status.json'].map(a => pegarJSON(base + a)));
 async function carregarBases() {
   bases.shards.clear();
-  try { bases.meta = await pegarJSON(urlBase() + 'pgfn/meta.json'); bases.metaErro = ''; }
-  catch (e) { bases.meta = null; bases.metaErro = 'base não encontrada'; }
-  try {
-    const j = await pegarJSON(urlBase() + 'contumazes.json');
-    if (!Array.isArray(j.empresas) || !j.empresas.length) throw new Error(j.erro || 'lista vazia');
-    bases.cont = j; bases.contErro = '';
-    bases.raizes = new Map(j.empresas.map(e => [soDigitos(e.cnpj).slice(0, 8), e]));
-  } catch (e) { bases.cont = null; bases.contErro = 'lista não carregada'; bases.raizes = new Map(); }
+  baseEmUso = basePreferida();
+  let [meta, cont, status] = await lerBases(baseEmUso);
+  const achou = m => m.status === 'fulfilled' && !!m.value?.trimestre;
+  let local = true;
+  try { local = new URL(baseEmUso, location.href).href !== BASE_PUBLICA; } catch (e) { /* endereço estranho: tenta o publicado */ }
+  if (!achou(meta) && baseEmUso === 'dados/' && local) {
+    const publicadas = await lerBases(BASE_PUBLICA);
+    if (achou(publicadas[0])) { [meta, cont, status] = publicadas; baseEmUso = BASE_PUBLICA; }
+  }
+  bases.meta = achou(meta) ? meta.value : null;
+  bases.metaErro = bases.meta ? '' : 'base não encontrada';
+  bases.status = status.status === 'fulfilled' ? status.value : null;
+  const robo = cont.status === 'fulfilled' && Array.isArray(cont.value?.empresas) && cont.value.empresas.length ? cont.value : null;
+  const manual = estado.cfg.contManual?.empresas?.length ? estado.cfg.contManual : null;
+  bases.cont = robo && (!manual || ts(robo.atualizado_em) >= ts(manual.atualizado_em)) ? robo : manual;
+  bases.contFonte = !bases.cont ? '' : bases.cont === robo ? 'robô' : 'colada à mão';
+  bases.contErro = bases.cont ? '' : 'lista não carregada';
+  bases.raizes = new Map((bases.cont?.empresas || []).map(e => [normCNPJ(e.cnpj).slice(0, 8), e]));
   renderBases();
 }
+function baseVelha(m) { // a PGFN publica a cada trimestre; mais de ~7 meses depois do fim do trimestre, o robô parou
+  const t = String(m?.trimestre || '').match(/^(\d{4})_trimestre_0?(\d)$/);
+  return !!t && Date.now() - new Date(Number(t[1]), Number(t[2]) * 3, 0) > 215 * DIA;
+}
 function renderBases() {
-  const m = bases.meta, c = bases.cont;
+  const m = bases.meta, c = bases.cont, s = bases.status;
   const tri = m ? triBR(m.trimestre).replace(' trimestre de ', ' tri/') : '';
+  const velha = baseVelha(m), parado = s ? haDias(s.rodou_em) : null;
   $('#bases').innerHTML =
     `<span><i class="on"></i>Cadastro: Receita Federal (online)</span>` +
-    `<span title="${esc(m ? 'Gerada em ' + dataBR(m.gerado_em) : 'Publique o app com o robô para ativar')}"><i class="${m ? 'on' : 'off'}"></i>Dívida ativa: ${m ? 'base PGFN ' + esc(tri) : esc(bases.metaErro)}</span>` +
-    `<span title="${esc(c ? 'Atualizada em ' + dataBR(c.atualizado_em) : '')}"><i class="${c ? 'on' : 'off'}"></i>Devedores contumazes: ${c ? c.empresas.length + ' empresas' : esc(bases.contErro)}</span>`;
+    `<span title="${esc(m ? 'Gerada em ' + dataBR(m.gerado_em) + (s ? ' · robô rodou em ' + dataBR(s.rodou_em) : '') : 'Publique o app com o robô para ativar')}"><i class="${m && !velha ? 'on' : 'off'}"></i>Dívida ativa: ${m ? 'base PGFN ' + esc(tri) + (velha ? ' (desatualizada)' : '') : esc(bases.metaErro)}</span>` +
+    `<span title="${esc(c ? 'Atualizada em ' + dataBR(c.atualizado_em) + ' (' + bases.contFonte + ')' : 'Em Ajustes dá para colar a lista à mão')}"><i class="${c ? 'on' : 'off'}"></i>Devedores contumazes: ${c ? plural(c.empresas.length, 'empresa', 'empresas') : esc(bases.contErro)}</span>` +
+    (parado !== null && parado > 15 ? `<span title="O robô roda toda segunda-feira no GitHub (aba Actions)"><i class="off"></i>Robô parado há ${parado} dias</span>` : '');
+  const linhas = [];
+  if (s) linhas.push(`Robô: última execução em ${dataBR(s.rodou_em)} (${parado === 0 ? 'hoje' : parado === 1 ? 'ontem' : 'há ' + parado + ' dias'}); roda toda segunda-feira.`);
+  else linhas.push('Robô: sem informação de execução (o app precisa estar publicado junto com o robô).');
+  if (m) linhas.push(`Dívida ativa: base PGFN do ${triBR(m.trimestre)}, ${Number(m.cnpjs || 0).toLocaleString('pt-BR')} CNPJs.`);
+  if (c) linhas.push(`Devedores contumazes: ${plural(c.empresas.length, 'empresa', 'empresas')}, lista de ${dataBR(c.atualizado_em)} (${bases.contFonte}).`);
+  if (s?.contumazes && !s.contumazes.ok) linhas.push('Na última execução o robô não conseguiu ler a página da Receita; se a lista ficar velha, cole-a abaixo.');
+  if (baseEmUso === BASE_PUBLICA && basePreferida() !== BASE_PUBLICA) linhas.push('Esta cópia do app não tem a pasta de dados, então lê as bases do site publicado.');
+  $('#robo-status').textContent = linhas.join(' ');
+  $('#cont-limpar').hidden = !estado.cfg.contManual;
 }
 
 async function consultarPGFN(cnpj) {
   const m = bases.meta;
   if (!m) return null;
+  if (ehAlfa(cnpj) && !m.alfanumerico) throw new Error('a base publicada ainda não cobre CNPJ alfanumérico');
   const pre = cnpj.slice(0, m.digitos_shard || 4);
   let shard = bases.shards.get(pre);
-  if (!shard) { shard = await pegarJSON(urlBase() + 'pgfn/' + pre + '.json'); bases.shards.set(pre, shard); }
+  if (!shard) {
+    try { shard = await pegarJSON(urlBase() + 'pgfn/' + pre + '.json'); }
+    catch (e) { if (ehAlfa(pre) && /404/.test(e.message)) shard = {}; else throw e; } // prefixo alfanumérico sem nenhuma dívida
+    bases.shards.set(pre, shard);
+  }
   const raiz = cnpj.slice(0, 8);
   const grupo = Object.entries(shard).filter(([k]) => k.startsWith(raiz));
   const res = {base: m.trimestre, consta: grupo.length > 0, cob: 0, nCob: 0, reg: 0, nReg: 0, tiposReg: 0, nAju: 0,
@@ -440,7 +756,7 @@ const PROVEDORES = [
   {nome: 'CNPJá', url: c => `https://open.cnpja.com/office/${c}`, norm: normCNPJa}
 ];
 async function consultarCadastro(cnpj) {
-  let erro = '', naoAchou = 0;
+  let erro = '', naoAchou = 0, recusou = 0;
   for (const p of PROVEDORES) {
     for (let t = 0; t < 3; t++) {
       const ctrl = new AbortController();
@@ -449,6 +765,7 @@ async function consultarCadastro(cnpj) {
         const r = await fetch(p.url(cnpj), {signal: ctrl.signal});
         if (r.status === 429) { await espera(2000 * (t + 1)); continue; }
         if (r.status === 404) { naoAchou++; break; }
+        if (r.status === 400) { recusou++; erro = `${p.nome} recusou o número`; break; }
         if (!r.ok) { erro = `${p.nome} respondeu ${r.status}`; break; }
         const dados = p.norm(await r.json());
         if (!dados.situacao && !dados.razao) { erro = `${p.nome} veio sem dados`; break; }
@@ -459,23 +776,55 @@ async function consultarCadastro(cnpj) {
       } finally { clearTimeout(timer); }
     }
   }
+  if (ehAlfa(cnpj) && (naoAchou || recusou)) return {semAlfa: true};
   if (naoAchou) return {naoEncontrado: true};
   throw new Error(erro || 'serviços de consulta indisponíveis');
 }
 
+/* ---------- histórico: o que mudou desde a última consulta */
+function fotoDe(f) {
+  const p = f.pgfn;
+  return {sit: f.cad?.situacao || null, nCob: p ? (p.consta && p.cob >= 1 ? p.nCob : 0) : null, cob: p ? (p.consta ? p.cob : 0) : null,
+          nReg: p ? (p.consta ? p.nReg : 0) : null, reg: p ? (p.consta ? p.reg : 0) : null,
+          cont: bases.cont ? !!contumazDe(f.cnpj) : null};
+}
+function registrarMudancas(f) {
+  const nova = fotoDe(f), velha = f.foto;
+  f.foto = {...(velha || {}), ...Object.fromEntries(Object.entries(nova).filter(([, v]) => v !== null))};
+  if (!velha) return;
+  const ev = [], tem = k => velha[k] != null && nova[k] != null;
+  if (tem('sit') && velha.sit !== nova.sit)
+    ev.push([nova.sit === 'ATIVA' ? 'melhora' : 'piora', `Situação no CNPJ: ${velha.sit.toLowerCase()} → ${nova.sit.toLowerCase()}`]);
+  if (tem('nCob')) {
+    if (!velha.nCob && nova.nCob) ev.push(['piora', `Entrou na dívida ativa: ${brl(nova.cob)} em cobrança`]);
+    else if (velha.nCob && !nova.nCob) ev.push(['melhora', nova.nReg ? 'Dívida ativa saiu da cobrança (negociada, suspensa ou garantida)' : 'Saiu da dívida ativa']);
+    else if (velha.nCob && Math.abs(nova.cob - velha.cob) >= Math.max(1000, velha.cob * 0.1))
+      ev.push([nova.cob > velha.cob ? 'piora' : 'melhora', `Dívida em cobrança: ${brl(velha.cob)} → ${brl(nova.cob)}`]);
+    else if (!velha.nCob && !nova.nCob && tem('nReg') && !velha.nReg && nova.nReg) ev.push(['piora', `Dívida ativa negociada ou suspensa: ${brl(nova.reg)}`]);
+    else if (!velha.nCob && !nova.nCob && tem('nReg') && velha.nReg && !nova.nReg) ev.push(['melhora', 'Saiu da dívida ativa']);
+  }
+  if (tem('cont') && velha.cont !== nova.cont)
+    ev.push([nova.cont ? 'piora' : 'melhora', nova.cont ? 'Entrou na lista de devedores contumazes' : 'Saiu da lista de devedores contumazes']);
+  if (!ev.length) return;
+  const em = new Date().toISOString();
+  f.hist = [...ev.map(([tipo, txt]) => ({em, tipo, txt})), ...(f.hist || [])].slice(0, 30);
+  f.novo = true;
+}
+
 /* ---------- fila de consultas (ritmo moderado, como pedem as APIs públicas) */
 const fila = [], rodando = new Set();
-let ativos = 0;
+let ativos = 0, lote = {total: 0, feitos: 0};
 async function prontas() { await basesCarregadas; }
 function enfileirar(cnpjs, soPGFN = false) {
-  for (const c of cnpjs) if (!rodando.has(c) && estado.forn[c]) { rodando.add(c); fila.push({c, soPGFN}); }
+  if (!rodando.size) lote = {total: 0, feitos: 0};
+  for (const c of cnpjs) if (!rodando.has(c) && estado.forn[c]) { rodando.add(c); fila.push({c, soPGFN}); lote.total++; }
   agendar(); bombear();
 }
 function bombear() {
   while (ativos < 2 && fila.length) {
     const {c, soPGFN} = fila.shift();
     ativos++;
-    processar(c, soPGFN).finally(() => { ativos--; rodando.delete(c); salvar(); agendar(); setTimeout(bombear, soPGFN ? 0 : 400); });
+    processar(c, soPGFN).finally(() => { ativos--; lote.feitos++; rodando.delete(c); salvar(); agendar(); setTimeout(bombear, soPGFN ? 0 : 400); });
   }
 }
 async function processar(c, soPGFN) {
@@ -485,7 +834,9 @@ async function processar(c, soPGFN) {
   if (!soPGFN) {
     try {
       const cad = await consultarCadastro(c);
-      if (cad.naoEncontrado) { f.cadErro = 'CNPJ não encontrado na base pública da Receita (pode ser muito recente).'; }
+      f.cadAlfa = false;
+      if (cad.semAlfa) { f.cadErro = 'As consultas gratuitas ainda não trazem este CNPJ alfanumérico (formato novo, de 2026). Confira no site da Receita.'; f.cadAlfa = true; }
+      else if (cad.naoEncontrado) { f.cadErro = 'CNPJ não encontrado na base pública da Receita (pode ser muito recente).'; }
       else { f.cad = cad; f.cadErro = ''; }
       f.cadEm = new Date().toISOString();
     } catch (e) { f.cadErro = 'Não consegui consultar o cadastro agora: ' + e.message + '.'; }
@@ -494,6 +845,7 @@ async function processar(c, soPGFN) {
     try { f.pgfn = await consultarPGFN(c); f.pgfnEm = new Date().toISOString(); f.pgfnErro = ''; }
     catch (e) { f.pgfnErro = 'Não consegui ler a base da PGFN (' + e.message + ').'; }
   }
+  registrarMudancas(f);
 }
 
 /* ---------- avaliação */
@@ -510,12 +862,16 @@ function avaliar(f) {
   if (!cad) falta.push(f.cadErro || 'Cadastro ainda não consultado');
   if (contumazDe(f.cnpj)) risco.push('Está na lista de devedores contumazes');
   const cnd = certStatus(f, 'federal');
-  const p = f.pgfn;
-  if (p && p.consta && p.nCob > 0) {
+  const p = f.pgfn, cobra = !!(p && p.consta && p.nCob > 0);
+  if (cobra && p.cob >= 1) {
     if (cnd.valida) atencao.push(`A base da PGFN aponta ${brl(p.cob)} em cobrança, mas a CND registrada está válida: confira`);
     else risco.push(`Dívida ativa em cobrança: ${brl(p.cob)}`);
-  } else if (p && p.consta && p.nReg > 0) atencao.push(`Dívida ativa negociada ou suspensa: ${brl(p.reg)}`);
-  else if (!p && !cnd.valida) falta.push('Falta conferir a dívida federal');
+  } else {
+    // a base às vezes traz inscrição em cobrança com valor zerado: não é risco certo, mas vale conferir a CND
+    if (cobra && !cnd.valida) atencao.push(`${p.nCob === 1 ? 'Inscrição' : p.nCob + ' inscrições'} em cobrança sem valor na base da PGFN: confira a CND federal`);
+    if (p && p.consta && p.nReg > 0) atencao.push(`Dívida ativa negociada ou suspensa: ${brl(p.reg)}`);
+    if (!p && !cnd.valida) falta.push('Falta conferir a dívida federal');
+  }
   for (const t of CERTS) {
     const s = certStatus(f, t.id);
     if (s.sit === 'positiva') risco.push(`${t.nome}: certidão positiva`);
@@ -526,42 +882,99 @@ function avaliar(f) {
   const nivel = risco.length ? 'risco' : atencao.length ? 'atencao' : falta.length ? 'incompleto' : 'ok';
   return {nivel, motivos: [...risco, ...atencao, ...falta]};
 }
+const apelidoDe = f => f.apelido && !mesmoNome(f.apelido, f.cad?.razao || f.nomeNota) ? f.apelido : '';
+const nomeDe = f => apelidoDe(f) || f.cad?.razao || f.nomeNota || f.apelido || '';
+function comprasDe(f) {
+  let n = 0, total = 0, primeira = '', ultima = '';
+  for (const [v, d] of Object.values(f.notas || {})) {
+    n++; total += Number(v) || 0;
+    if (d && (!primeira || d < primeira)) primeira = d;
+    if (d && d > ultima) ultima = d;
+  }
+  return {n, total, primeira, ultima};
+}
+const dividaDe = f => f.pgfn?.consta ? f.pgfn.cob : 0;
 
 /* ---------- interface */
-let filtro = 'todos', busca = '';
+let filtro = 'todos', busca = '', totalCompras = 0;
 const abertos = new Set();
 let pendente = false;
 function agendar() { if (!pendente) { pendente = true; requestAnimationFrame(() => { pendente = false; render(); }); } }
+const porNome = (x, y) => nomeDe(x.f).localeCompare(nomeDe(y.f), 'pt-BR') || x.f.cnpj.localeCompare(y.f.cnpj);
+const porSituacao = (x, y) => NIVEIS[x.a.nivel].ordem - NIVEIS[y.a.nivel].ordem || porNome(x, y);
+const ORDENS = {
+  situacao: porSituacao, nome: porNome,
+  compras: (x, y) => y.c.total - x.c.total || porSituacao(x, y),
+  divida: (x, y) => dividaDe(y.f) - dividaDe(x.f) || porSituacao(x, y),
+  consulta: (x, y) => (x.f.cadEm || '').localeCompare(y.f.cadEm || '') || porSituacao(x, y)
+};
+const ROT_FILTRO = {todos: 'todos os fornecedores', risco: 'só Risco', atencao: 'só Atenção', incompleto: 'só Incompletos', ok: 'só Nada consta', mudou: 'só os que mudaram'};
 
 function render() {
-  const lista = Object.values(estado.forn).map(f => ({f, a: avaliar(f)}));
+  const lista = Object.values(estado.forn).map(f => ({f, a: avaliar(f), c: comprasDe(f)}));
+  const mudaram = lista.filter(({f}) => f.novo);
+  if (filtro === 'mudou' && !mudaram.length) filtro = 'todos';
   const cont = {todos: lista.length, risco: 0, atencao: 0, incompleto: 0, ok: 0};
   lista.forEach(({a}) => { if (cont[a.nivel] !== undefined) cont[a.nivel]++; });
   const itens = [['todos', 'Todos'], ['risco', 'Risco'], ['atencao', 'Atenção'], ['incompleto', 'Incompletos'], ['ok', 'Nada consta']];
   $('#placar').innerHTML = itens.map(([k, rot]) =>
     `<button type="button" class="${k}" data-filtro="${k}" aria-pressed="${filtro === k}"><b>${cont[k]}</b><span>${rot}</span></button>`).join('');
-  $('#dica-placar').textContent = rodando.size ? `Consultando ${rodando.size} CNPJ${rodando.size > 1 ? 's' : ''}…` : 'Toque num número para filtrar a lista.';
+  $('#dica-placar').textContent = rodando.size ? `Consultando ${rodando.size} CNPJ${rodando.size > 1 ? 's' : ''}…`
+    : filtro === 'mudou' ? 'Mostrando só os fornecedores que mudaram. Toque em Todos para ver a lista inteira.' : 'Toque num número para filtrar a lista.';
 
-  const termo = busca.trim().toLowerCase(), termoNum = soDigitos(busca);
-  const vis = lista.filter(({f, a}) => (filtro === 'todos' || a.nivel === filtro) &&
-    (!termo || (f.cad?.razao || '').toLowerCase().includes(termo) || (f.cad?.fantasia || '').toLowerCase().includes(termo) || (termoNum && f.cnpj.includes(termoNum))))
-    .sort((x, y) => NIVEIS[x.a.nivel].ordem - NIVEIS[y.a.nivel].ordem || (x.f.cad?.razao || x.f.cnpj).localeCompare(y.f.cad?.razao || y.f.cnpj, 'pt-BR'));
+  // progresso das consultas
+  const prog = $('#progresso');
+  prog.hidden = !rodando.size || lote.total < 2;
+  if (!prog.hidden) {
+    $('#prog').max = lote.total; $('#prog').value = lote.feitos;
+    $('#prog-txt').textContent = `Consultando ${Math.min(lote.feitos + 1, lote.total)} de ${lote.total}…`;
+  }
+
+  // fornecedores que mudaram de situação e ainda não foram vistos
+  const ban = $('#mudancas');
+  ban.hidden = !mudaram.length;
+  if (mudaram.length) {
+    ban.className = 'mudancas' + (mudaram.some(({f}) => f.hist?.[0]?.tipo === 'piora') ? ' piora' : '');
+    ban.innerHTML = `<strong>${mudaram.length === 1 ? '1 fornecedor mudou de situação' : mudaram.length + ' fornecedores mudaram de situação'}</strong>` +
+      `<ul>${mudaram.slice(0, 4).map(({f}) => `<li><b>${esc(nomeDe(f) || fmtCNPJ(f.cnpj))}</b>: ${esc(f.hist?.[0]?.txt || 'mudou')}</li>`).join('')}` +
+      `${mudaram.length > 4 ? `<li>e mais ${mudaram.length - 4}</li>` : ''}</ul>` +
+      `<div class="acoes"><button class="btn min" type="button" data-filtro="mudou">Ver só esses</button>` +
+      `<button class="btn min link" type="button" data-vistos="1">Marcar como vistos</button></div>`;
+  }
+
+  // quanto das compras (notas importadas) vem de fornecedor com problema
+  totalCompras = lista.reduce((s, x) => s + x.c.total, 0);
+  const res = $('#resumo');
+  res.hidden = !(totalCompras > 0);
+  if (totalCompras > 0) {
+    const soma = n => lista.filter(x => x.a.nivel === n).reduce((s, x) => s + x.c.total, 0);
+    const r = soma('risco'), at = soma('atencao'), pct = v => Math.round(v / totalCompras * 100) + '%';
+    res.innerHTML = `Notas importadas: <b>${brlCurto(totalCompras)}</b> em compras de ${plural(lista.filter(x => x.c.n).length, 'fornecedor', 'fornecedores')}` +
+      (r ? ` · <b class="txt-risco">${brlCurto(r)} (${pct(r)}) com fornecedores em Risco</b>` : ' · nada com fornecedores em Risco') +
+      (at ? ` · ${brlCurto(at)} (${pct(at)}) em Atenção` : '');
+  }
+
+  const termo = semAcento(busca.trim()).toLowerCase(), termoCNPJ = /\d/.test(busca) ? normCNPJ(busca) : '';
+  const acha = f => [f.apelido, f.cad?.razao, f.cad?.fantasia, f.nomeNota].some(t => t && semAcento(t).toLowerCase().includes(termo));
+  const vis = lista.filter(({f, a}) => (filtro === 'todos' || (filtro === 'mudou' ? f.novo : a.nivel === filtro)) &&
+    (!termo || acha(f) || (termoCNPJ && f.cnpj.includes(termoCNPJ))))
+    .sort(ORDENS[estado.cfg.ordem] || porSituacao);
 
   const ul = $('#lista');
   const foco = document.activeElement;
-  const editando = foco && ul.contains(foco) && foco.closest('.detalhe') ? foco.closest('.forn')?.dataset.cnpj : null;
+  const editando = foco && ul.contains(foco) && foco.matches('input, textarea, select') && foco.closest('.detalhe') ? foco.closest('.forn')?.dataset.cnpj : null;
   if (editando) { // não redesenha o fornecedor que está sendo editado
-    for (const {f, a} of vis) {
+    for (const {f, a, c} of vis) {
       if (f.cnpj === editando) continue;
       const li = ul.querySelector(`[data-cnpj="${f.cnpj}"]`);
-      if (li) li.outerHTML = htmlLinha(f, a);
+      if (li) li.outerHTML = htmlLinha(f, a, c);
     }
-  } else ul.innerHTML = vis.map(({f, a}) => htmlLinha(f, a)).join('');
+  } else ul.innerHTML = vis.map(({f, a, c}) => htmlLinha(f, a, c)).join('');
 
   renderVencimentos();
   const vazio = $('#vazio');
   vazio.hidden = vis.length > 0;
-  vazio.textContent = lista.length ? 'Nenhum fornecedor neste filtro.' : 'Nenhum fornecedor ainda. Cole os CNPJs acima ou importe uma planilha.';
+  vazio.textContent = lista.length ? 'Nenhum fornecedor neste filtro.' : 'Nenhum fornecedor ainda. Cole os CNPJs acima ou importe uma planilha ou as notas de compra.';
 }
 
 function renderVencimentos() {
@@ -573,44 +986,50 @@ function renderVencimentos() {
   itens.sort((x, y) => x.dias - y.dias);
   const prazo = d => d < 0 ? `vencida há ${-d} dia${d === -1 ? '' : 's'}` : d === 0 ? 'vence hoje' : `vence em ${d} dia${d === 1 ? '' : 's'}`;
   $('#vencimentos').innerHTML = itens.slice(0, 5).map(({f, t, dias}) =>
-    `<li><button type="button" class="venc-item" data-ir="${f.cnpj}"><span><strong>${esc(t.nome)}</strong><small>${esc(f.cad?.razao || fmtCNPJ(f.cnpj))}</small></span>` +
+    `<li><button type="button" class="venc-item" data-ir="${f.cnpj}"><span><strong>${esc(t.nome)}</strong><small>${esc(nomeDe(f) || fmtCNPJ(f.cnpj))}</small></span>` +
     `<span class="mini ${dias < 0 ? 'risco' : 'atencao'}">${prazo(dias)}</span></button></li>`).join('') +
     (itens.length > 5 ? `<li class="nada">e mais ${itens.length - 5}.</li>` : '') ||
     '<li class="nada">Nenhuma certidão vencendo nos próximos 30 dias. Registre as certidões que você emitir no detalhe de cada fornecedor.</li>';
 }
 
-function htmlLinha(f, a) {
+function htmlLinha(f, a, c = comprasDe(f)) {
   const cad = f.cad, aberto = abertos.has(f.cnpj);
-  const nome = cad?.razao || (rodando.has(f.cnpj) ? 'Consultando…' : 'Sem dados do cadastro');
-  const local = cad?.municipio ? ` · ${cad.municipio}/${cad.uf}` : '';
+  const nome = nomeDe(f) || (rodando.has(f.cnpj) ? 'Consultando…' : 'Sem dados do cadastro');
+  const sub = [apelidoDe(f) && (cad?.razao || f.nomeNota), fmtCNPJ(f.cnpj), cad?.municipio && `${cad.municipio}/${cad.uf}`,
+               c.n && `${brlCurto(c.total)} em compras`].filter(Boolean).join(' · ');
   const tags = [];
+  if (f.novo) tags.push(`<span class="tag novo${f.hist?.[0]?.tipo === 'piora' ? ' mau' : ''}">Mudou</span>`);
   if (cad?.situacao) tags.push(`<span class="tag ${cad.situacao === 'ATIVA' ? '' : 'mau'}">${esc(cad.situacao)}</span>`);
   if (cad?.mei) tags.push('<span class="tag">MEI</span>'); else if (cad?.simples) tags.push('<span class="tag">Simples</span>');
   if (contumazDe(f.cnpj)) tags.push('<span class="tag mau">Contumaz</span>');
+  if (ehAlfa(f.cnpj)) tags.push('<span class="tag" title="CNPJ no formato novo, com letras">Alfanumérico</span>');
   const extra = a.motivos.length > 1 ? ` <em>+${a.motivos.length - 1}</em>` : '';
+  const motivos = a.motivos.length ? a.motivos.join(' · ') : 'Nada encontrado nas bases conferidas';
   return `<li class="forn" data-cnpj="${f.cnpj}">
     <button class="linha" type="button" aria-expanded="${aberto}" data-abrir="${f.cnpj}">
       <span class="carimbo c-${a.nivel}">${NIVEIS[a.nivel].rot}</span>
-      <span class="nome"><strong>${esc(nome)}</strong><small>${fmtCNPJ(f.cnpj)}${esc(local)}</small></span>
+      <span class="nome"><strong>${esc(nome)}</strong><small>${esc(sub)}</small></span>
       <span class="tags">${tags.join('')}</span>
       <span class="motivo">${esc(a.motivos[0] || 'Nada encontrado nas bases conferidas')}${extra}</span>
+      <span class="motivos-todos">${esc(motivos)}</span>
       <span class="seta" aria-hidden="true"></span>
     </button>
-    ${aberto ? htmlDetalhe(f, a) : ''}
+    ${aberto ? htmlDetalhe(f, a, c) : ''}
   </li>`;
 }
 
-function htmlDetalhe(f, a) {
+function htmlDetalhe(f, a, c) {
   const cad = f.cad, p = f.pgfn, ct = contumazDe(f.cnpj);
   const dl = pares => '<dl>' + pares.filter(([, v]) => v).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('') + '</dl>';
-  const blocoCad = cad ? dl([
-    ['Razão social', cad.razao], ['Nome fantasia', cad.fantasia],
+  const linkReceita = `<p class="nota"><a href="${LINKS.comprovante}" target="_blank" rel="noopener" data-copiar="${f.cnpj}">Comprovante na Receita ↗</a> (o CNPJ é copiado)</p>`;
+  const blocoCad = (cad ? dl([
+    ['Razão social', cad.razao], ['Nome fantasia', cad.fantasia], ['Apelido', apelidoDe(f)],
     ['Situação', [cad.situacao, cad.dataSituacao && 'desde ' + dataBR(cad.dataSituacao), cad.motivo].filter(Boolean).join(' · ')],
     ['Unidade', cad.matriz], ['Abertura', dataBR(cad.abertura)], ['Atividade', cad.cnae], ['Natureza', cad.natureza], ['Porte', cad.porte],
     ['Regime', cad.mei ? 'MEI' : cad.simples ? 'Simples Nacional' + (cad.dataSimples ? ' desde ' + dataBR(cad.dataSimples) : '') : (cad.regime || 'Fora do Simples')],
     ['Situação especial', cad.especial], ['Local', cad.municipio && `${cad.municipio}/${cad.uf}`], ['Fonte', `${cad.fonte} · ${dataBR(f.cadEm)}`]
   ]) + ((cad.simples || cad.mei) ? '<p class="nota">No Simples e no MEI, o crédito de IBS/CBS de quem compra tende a ser menor: vale só o que o fornecedor recolhe no regime, salvo se ele optar pelo regime regular.</p>' : '')
-    : `<p class="nota">${esc(f.cadErro || 'Ainda não consultado.')}</p>`;
+    : `<p class="nota">${esc(f.cadErro || 'Ainda não consultado.')}</p>`) + linkReceita;
 
   let blocoPGFN;
   if (!bases.meta && !p) blocoPGFN = `<p class="nota">A base da PGFN ainda não está carregada neste app (ela é gerada pelo robô quando o app é publicado). Enquanto isso, confira na <a href="${LINKS.pgfn}" target="_blank" rel="noopener">lista de devedores da PGFN</a> ou registre a CND federal abaixo.</p>`;
@@ -619,7 +1038,8 @@ function htmlDetalhe(f, a) {
   else {
     const tiposReg = [[1, 'negociada ou com benefício'], [2, 'suspensa por decisão judicial'], [4, 'garantida'], [8, 'outra']].filter(([b]) => p.tiposReg & b).map(([, t]) => t).join(', ');
     const origens = [[1, 'dívida geral'], [2, 'previdenciária'], [4, 'FGTS']].filter(([b]) => p.origens & b).map(([, t]) => t).join(', ');
-    blocoPGFN = `<div class="valor ${p.nCob ? 'mau' : 'meio'}">${brl(p.cob)}</div><p class="nota" style="margin-top:2px">em cobrança (${p.nCob} inscriç${p.nCob === 1 ? 'ão' : 'ões'})</p>` + dl([
+    const semValor = p.nCob > 0 && p.cob < 1;
+    blocoPGFN = `<div class="valor ${p.nCob && !semValor ? 'mau' : 'meio'}">${brl(p.cob)}</div><p class="nota" style="margin-top:2px">em cobrança (${p.nCob} inscriç${p.nCob === 1 ? 'ão' : 'ões'})${semValor ? '; a base não traz o valor, confira a CND' : ''}</p>` + dl([
       ['Negociada, suspensa ou garantida', p.nReg ? `${brl(p.reg)} (${p.nReg})` + (tiposReg ? ` · ${tiposReg}` : '') : ''],
       ['Cobrança na Justiça', p.nAju ? `${p.nAju} inscriç${p.nAju === 1 ? 'ão' : 'ões'}` : ''],
       ['Mais antiga', mesBR(p.antiga)], ['Tipo de dívida', origens], ['Principal tributo', p.receita],
@@ -631,7 +1051,16 @@ function htmlDetalhe(f, a) {
 
   const blocoCont = ct ? `<div class="valor mau">Consta</div>${dl([['Nome na lista', ct.nome], ['Desde', ct.desde]])}<p class="nota"><a href="${LINKS.contumazes}" target="_blank" rel="noopener">Ver a lista da Receita</a></p>`
     : ct === false ? `<div class="valor bom">Não consta</div><p class="nota">Lista da Receita atualizada em ${esc(dataBR(bases.cont?.atualizado_em))} (${bases.cont?.empresas.length} empresas).</p>`
-    : `<p class="nota">A lista ainda não foi carregada. Confira direto na <a href="${LINKS.contumazes}" target="_blank" rel="noopener">página da Receita</a>.</p>`;
+    : `<p class="nota">A lista ainda não foi carregada. Confira direto na <a href="${LINKS.contumazes}" target="_blank" rel="noopener">página da Receita</a> ou cole a lista em Ajustes.</p>`;
+
+  const blocoCompras = c.n ? `<div class="bloco"><h3>Compras</h3><div class="valor">${brl(c.total)}</div>` +
+    `<p class="nota" style="margin-top:2px">em ${plural(c.n, 'nota importada', 'notas importadas')}</p>` +
+    dl([['Primeira', dataBR(c.primeira)], ['Última', dataBR(c.ultima)],
+        ['Parte das suas compras', totalCompras ? (c.total / totalCompras * 100).toLocaleString('pt-BR', {maximumFractionDigits: 1}) + '%' : '']]) + '</div>' : '';
+
+  const hist = (f.hist || []).slice(0, 8);
+  const blocoHist = hist.length ? `<h3 class="sub-h">O que mudou</h3><ul class="hist">${hist.map(h =>
+    `<li><time datetime="${esc(h.em)}">${dataBR(h.em)}</time><span class="${esc(h.tipo)}">${esc(h.txt)}</span></li>`).join('')}</ul>` : '';
 
   const linhasCert = CERTS.map(t => {
     const s = certStatus(f, t.id);
@@ -655,10 +1084,14 @@ function htmlDetalhe(f, a) {
       <div class="bloco"><h3>Cadastro na Receita</h3>${blocoCad}</div>
       <div class="bloco"><h3>Dívida ativa (União e FGTS)</h3>${blocoPGFN}</div>
       <div class="bloco"><h3>Devedor contumaz</h3>${blocoCont}</div>
+      ${blocoCompras}
     </div>
+    ${blocoHist}
     <table class="certs"><thead><tr><th>Certidão</th><th>Emitir</th><th>Resultado</th><th>Validade</th><th>Situação</th></tr></thead><tbody>${linhasCert}</tbody></table>
-    <p class="nota">Ao clicar em Emitir, o CNPJ é copiado: é só colar no site. Confira a validade impressa na certidão.</p>
+    <p class="nota nao-imprimir">Ao clicar em Emitir, o CNPJ é copiado: é só colar no site. Confira a validade impressa na certidão.</p>
+    ${f.nota ? `<p class="so-impressao">Observações: ${esc(f.nota)}</p>` : ''}
     <div class="det-acoes">
+      <input type="text" data-apelido="${f.cnpj}" value="${esc(f.apelido)}" placeholder="Apelido (como vocês chamam)" aria-label="Apelido do fornecedor" maxlength="80">
       <textarea data-nota="${f.cnpj}" placeholder="Observações sobre este fornecedor" aria-label="Observações">${esc(f.nota)}</textarea>
       <button class="btn min" type="button" data-rechecar="${f.cnpj}">Rechecar</button>
       <button class="btn min perigo" type="button" data-remover="${f.cnpj}">Remover</button>
@@ -666,20 +1099,99 @@ function htmlDetalhe(f, a) {
   </div>`;
 }
 
-function adicionar(texto) {
-  const {validos, invalidos} = extrairCNPJs(texto);
+/* ---------- incluir fornecedores */
+function incluir({validos, invalidos, nomes}) {
   const novos = validos.filter(c => !estado.forn[c]);
   novos.forEach(c => { estado.forn[c] = novoFornecedor(c); });
+  for (const [c, nome] of nomes) { const f = estado.forn[c]; if (f && !f.apelido) f.apelido = nome; }
   salvar();
   const partes = [];
-  if (novos.length) partes.push(`${novos.length} CNPJ${novos.length > 1 ? 's' : ''} adicionado${novos.length > 1 ? 's' : ''}`);
-  if (validos.length - novos.length) partes.push(`${validos.length - novos.length} já estava${validos.length - novos.length > 1 ? 'm' : ''} na lista`);
-  if (invalidos.length) partes.push(`${invalidos.length} inválido${invalidos.length > 1 ? 's' : ''} (dígito não confere): ${invalidos.slice(0, 3).map(fmtCNPJ).join(', ')}${invalidos.length > 3 ? '…' : ''}`);
-  const msg = $('#msg-add');
-  msg.textContent = partes.length ? partes.join(' · ') + '.' : 'Não achei nenhum CNPJ no texto.';
-  msg.className = 'msg' + (!validos.length ? ' erro' : '');
+  if (novos.length) partes.push(plural(novos.length, 'CNPJ adicionado', 'CNPJs adicionados'));
+  const ja = validos.length - novos.length;
+  if (ja) partes.push(`${ja} já estava${ja > 1 ? 'm' : ''} na lista`);
+  if (invalidos.length) partes.push(`${plural(invalidos.length, 'inválido', 'inválidos')} (dígito não confere): ${invalidos.slice(0, 3).map(fmtCNPJ).join(', ')}${invalidos.length > 3 ? '…' : ''}`);
   if (novos.length) { filtro = 'todos'; enfileirar(novos); }
-  return novos.length;
+  return {novos, validos, partes};
+}
+function mostrarMsg(partes, erro) {
+  const msg = $('#msg-add');
+  msg.textContent = partes.length ? partes.join(' · ') + '.' : 'Não achei nenhum CNPJ.';
+  msg.className = 'msg' + (erro ? ' erro' : '');
+}
+function adicionar(texto) {
+  const r = incluir(lerLinhas(lerTabela(texto)));
+  mostrarMsg(r.partes, !r.validos.length);
+  return r.novos.length || r.validos.length;
+}
+function importarNotas(lidas) {
+  const notas = lidas.filter(n => n && n.chave && n.emit);
+  const cancel = new Set(lidas.filter(n => n?.cancela).map(n => n.cancela));
+  notas.filter(n => n.cancelada).forEach(n => cancel.add(n.chave));
+  const partes = [];
+  // CNPJ da sua empresa: o destinatário que aparece em quase todas as notas
+  if (!estado.cfg.minhaEmpresa) {
+    const qt = new Map();
+    notas.forEach(n => n.dest && qt.set(n.dest, (qt.get(n.dest) || 0) + 1));
+    const [top, vezes] = [...qt].sort((x, y) => y[1] - x[1])[0] || [];
+    if (top && vezes >= 3 && vezes >= notas.length * 0.6 && cnpjValido(top)) {
+      estado.cfg.minhaEmpresa = top; $('#cfg-minha').value = fmtCNPJ(top);
+      partes.push(`sua empresa: ${fmtCNPJ(top)} (dá para mudar em Ajustes)`);
+    }
+  }
+  const minha = estado.cfg.minhaEmpresa;
+  const conta = {compras: 0, total: 0, proprias: 0, outras: 0, devol: 0, cancel: 0};
+  const novos = [], forn = new Set();
+  for (const n of notas) {
+    if (cancel.has(n.chave)) { conta.cancel++; continue; }
+    if (minha && n.emit === minha) { conta.proprias++; continue; }
+    if (n.mod === '65' || (minha && n.dest && n.dest !== minha) || !cnpjValido(n.emit)) { conta.outras++; continue; }
+    if (n.tpNF === '0' || n.fin === '4') { conta.devol++; continue; }
+    let f = estado.forn[n.emit];
+    if (!f) { f = estado.forn[n.emit] = novoFornecedor(n.emit); novos.push(n.emit); }
+    if (!f.nomeNota && n.nome) f.nomeNota = n.nome.slice(0, 120);
+    if (!f.apelido && n.fantasia && !mesmoNome(n.fantasia, n.nome)) f.apelido = n.fantasia.slice(0, 80);
+    f.notas = f.notas || {};
+    if (!f.notas[n.chave]) { conta.compras++; conta.total += n.valor; }
+    f.notas[n.chave] = [Math.round(n.valor * 100) / 100, n.data];
+    forn.add(n.emit);
+  }
+  for (const ch of cancel) for (const f of Object.values(estado.forn)) if (f.notas?.[ch]) { delete f.notas[ch]; conta.cancel++; }
+  salvar();
+  partes.unshift(`${plural(notas.length, 'nota lida', 'notas lidas')}: ${plural(conta.compras, 'compra nova', 'compras novas')} (${brl(conta.total)}) de ${plural(forn.size, 'fornecedor', 'fornecedores')}, ${plural(novos.length, 'novo', 'novos')} na lista`);
+  if (conta.proprias) partes.push(`${plural(conta.proprias, 'nota emitida', 'notas emitidas')} pela sua empresa ignorada${conta.proprias > 1 ? 's' : ''}`);
+  if (conta.devol) partes.push(`${conta.devol} de devolução ou entrada ignorada${conta.devol > 1 ? 's' : ''}`);
+  if (conta.outras) partes.push(`${conta.outras} de outra empresa ou consumidor ignorada${conta.outras > 1 ? 's' : ''}`);
+  if (conta.cancel) partes.push(`${plural(conta.cancel, 'cancelada', 'canceladas')} fora da conta`);
+  if (novos.length) { filtro = 'todos'; enfileirar(novos); } else agendar();
+  return partes;
+}
+async function importarArquivos(lista) {
+  const arquivos = [...lista];
+  if (!arquivos.length) return;
+  const msg = $('#msg-add');
+  msg.className = 'msg'; msg.textContent = `Lendo ${plural(arquivos.length, 'arquivo', 'arquivos')}…`;
+  const linhas = [], notas = [], problemas = [];
+  let xmlRuim = 0;
+  const ler = async (nome, bytes, dentroZip) => {
+    const n = nome.toLowerCase();
+    if (n.endsWith('/') || n.includes('__macosx/')) return;
+    try {
+      if (n.endsWith('.zip')) { for (const it of await lerZip(await bytes())) await ler(it.nome, it.ler, true); }
+      else if (n.endsWith('.xml')) { const x = lerXML(decodificar(await bytes())); if (x.erro) xmlRuim++; else notas.push(x); }
+      else if (n.endsWith('.xlsx')) linhas.push(...await xlsxParaLinhas(await bytes()));
+      else if (n.endsWith('.xls')) problemas.push(`${nome}: Excel antigo (.xls); salve como .xlsx ou CSV`);
+      else if (n.endsWith('.csv') || n.endsWith('.txt') || !dentroZip) linhas.push(...lerTabela(decodificar(await bytes())));
+    } catch (e) { problemas.push(`${nome.split('/').pop()}: ${e.message}`); }
+  };
+  for (const arq of arquivos) await ler(arq.name, async () => new Uint8Array(await arq.arrayBuffer()), false);
+  const partes = [];
+  let algum = false;
+  if (linhas.length) { const r = incluir(lerLinhas(linhas)); partes.push(...r.partes); algum = algum || r.validos.length > 0; }
+  if (notas.length) { partes.push(...importarNotas(notas)); algum = true; }
+  if (xmlRuim) partes.push(`${plural(xmlRuim, 'XML', 'XMLs')} que não ${xmlRuim > 1 ? 'são notas' : 'é nota'} de compra`);
+  if (problemas.length) partes.push(problemas.slice(0, 2).join('; ') + (problemas.length > 2 ? ` (e mais ${problemas.length - 2})` : ''));
+  mostrarMsg(partes, !algum);
+  agendar();
 }
 
 /* ---------- exportar e backup */
@@ -690,18 +1202,40 @@ function baixarArquivo(nome, conteudo, tipo) {
   setTimeout(() => URL.revokeObjectURL(url), 3000);
 }
 function exportarCSV() {
-  const cab = ['CNPJ', 'Razão social', 'Status', 'Motivos', 'Situação cadastral', 'Regime', 'Município/UF', 'Dívida em cobrança (R$)',
-    'Dívida negociada/suspensa (R$)', 'Base PGFN', 'Devedor contumaz', ...CERTS.flatMap(t => [t.nome, t.nome + ' - validade']), 'Última consulta', 'Observação'];
+  const cab = ['CNPJ', 'Razão social', 'Apelido', 'Status', 'Motivos', 'Situação cadastral', 'Regime', 'Município/UF', 'Dívida em cobrança (R$)',
+    'Dívida negociada/suspensa (R$)', 'Base PGFN', 'Devedor contumaz', ...CERTS.flatMap(t => [t.nome, t.nome + ' - validade']),
+    'Compras nas notas (R$)', 'Notas importadas', 'Última compra', 'Última consulta', 'Última mudança', 'Observação'];
+  const num = v => typeof v === 'number' ? v.toLocaleString('pt-BR', {maximumFractionDigits: 2}) : v;
   const linhas = Object.values(estado.forn).map(f => {
-    const a = avaliar(f), c = f.cad, p = f.pgfn, ct = contumazDe(f.cnpj);
-    return [fmtCNPJ(f.cnpj), c?.razao, NIVEIS[a.nivel].rot, a.motivos.join(' | '), c?.situacao, c ? (c.mei ? 'MEI' : c.simples ? 'Simples' : c.regime || 'Fora do Simples') : '',
-      c?.municipio ? `${c.municipio}/${c.uf}` : '', p ? (p.consta ? p.cob : 0) : 'não conferida', p ? (p.consta ? p.reg : 0) : '', triBR(p?.base),
+    const a = avaliar(f), c = f.cad, p = f.pgfn, ct = contumazDe(f.cnpj), k = comprasDe(f);
+    return [fmtCNPJ(f.cnpj), c?.razao || f.nomeNota, f.apelido, NIVEIS[a.nivel].rot, a.motivos.join(' | '), c?.situacao,
+      c ? (c.mei ? 'MEI' : c.simples ? 'Simples' : c.regime || 'Fora do Simples') : '',
+      c?.municipio ? `${c.municipio}/${c.uf}` : '', p ? num(p.consta ? p.cob : 0) : 'não conferida', p ? num(p.consta ? p.reg : 0) : '', triBR(p?.base),
       ct ? 'SIM' : ct === false ? 'não' : 'não conferido',
       ...CERTS.flatMap(t => { const s = f.certs?.[t.id] || {}; return [(SITS.find(([v]) => v === s.sit) || ['', ''])[1], dataBR(s.val)]; }),
-      dataBR(f.cadEm), f.nota];
+      k.n ? num(k.total) : '', k.n || '', dataBR(k.ultima), dataBR(f.cadEm), f.hist?.[0] ? `${dataBR(f.hist[0].em)}: ${f.hist[0].txt}` : '', f.nota];
   });
   const csv = '﻿' + [cab, ...linhas].map(l => l.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
   baixarArquivo(`fornecedores-${isoLocal()}.csv`, csv, 'text/csv;charset=utf-8');
+}
+
+/* ---------- lista de contumazes colada à mão (se o robô não conseguir ler a página da Receita) */
+function extrairContumazes(texto) {
+  const re = /([0-9A-Z]{2}\.[0-9A-Z]{3}\.[0-9A-Z]{3}\/[0-9A-Z]{4}-\d{2})/g;
+  const partes = [...String(texto).matchAll(re)], achados = [], vistos = new Set();
+  partes.forEach((m, i) => {
+    const doc = normCNPJ(m[1]);
+    if (vistos.has(doc) || !cnpjValido(doc)) return;
+    const fim = i + 1 < partes.length ? partes[i + 1].index : Math.min(texto.length, m.index + m[1].length + 400);
+    const trecho = texto.slice(m.index + m[1].length, fim);
+    const data = trecho.match(/\d{2}\/\d{2}\/\d{4}/);
+    if (!data) return;
+    const nome = trecho.slice(0, data.index).replace(/[|·•\t]+/g, ' ').replace(/\s+/g, ' ').replace(/^[\s\-–:;,]+|[\s\-–:;,]+$/g, '').slice(0, 160);
+    if ((nome.match(/[A-Za-zÀ-ú]/g) || []).length < 3) return;
+    vistos.add(doc);
+    achados.push({cnpj: doc, nome, desde: data[0]});
+  });
+  return achados;
 }
 
 /* ---------- eventos */
@@ -711,15 +1245,22 @@ $('#form-add').addEventListener('submit', e => {
 });
 $('#exemplos').addEventListener('click', () => { $('#cnpjs').value = EXEMPLOS.map(fmtCNPJ).join('\n'); $('#cnpjs').focus(); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-escolher]'); if (b) document.getElementById(b.dataset.escolher).click(); });
-$('#arquivo').addEventListener('change', async e => {
-  const arq = e.target.files[0]; e.target.value = '';
-  if (!arq) return;
-  const bruto = await arq.arrayBuffer();
-  let texto = new TextDecoder('utf-8').decode(bruto);
-  if (texto.includes('�')) texto = new TextDecoder('windows-1252').decode(bruto);
-  adicionar(texto);
+$('#arquivo').addEventListener('change', async e => { const arqs = [...e.target.files]; e.target.value = ''; await importarArquivos(arqs); });
+// arrastar arquivos: aceita em qualquer ponto da página (e não deixa o navegador abrir o arquivo no lugar do app)
+const form = $('#form-add');
+const temArquivo = e => [...(e.dataTransfer?.types || [])].includes('Files');
+['dragenter', 'dragover'].forEach(t => document.addEventListener(t, e => { if (temArquivo(e)) { e.preventDefault(); form.classList.toggle('solta', form.contains(e.target)); } }));
+document.addEventListener('dragleave', e => { if (!e.relatedTarget) form.classList.remove('solta'); });
+document.addEventListener('drop', e => {
+  if (!temArquivo(e)) return;
+  e.preventDefault(); form.classList.remove('solta');
+  if (e.dataTransfer.files.length) importarArquivos(e.dataTransfer.files);
 });
 $('#placar').addEventListener('click', e => { const b = e.target.closest('[data-filtro]'); if (b) { filtro = b.dataset.filtro; render(); } });
+$('#mudancas').addEventListener('click', e => {
+  if (e.target.closest('[data-filtro]')) { filtro = 'mudou'; render(); $('#lista').scrollIntoView({behavior: 'smooth', block: 'start'}); }
+  if (e.target.closest('[data-vistos]')) { Object.values(estado.forn).forEach(f => { f.novo = false; }); salvar(); render(); }
+});
 $('#vencimentos').addEventListener('click', e => {
   const b = e.target.closest('[data-ir]');
   if (!b) return;
@@ -727,6 +1268,8 @@ $('#vencimentos').addEventListener('click', e => {
   document.querySelector(`li[data-cnpj="${b.dataset.ir}"]`)?.scrollIntoView({behavior: 'smooth', block: 'start'});
 });
 $('#busca').addEventListener('input', e => { busca = e.target.value; render(); });
+$('#ordem').value = ORDENS[estado.cfg.ordem] ? estado.cfg.ordem : 'situacao';
+$('#ordem').addEventListener('change', e => { estado.cfg.ordem = e.target.value; salvar(); render(); });
 $('#rechecar').addEventListener('click', e => {
   const todos = Object.keys(estado.forn);
   if (!todos.length) return;
@@ -740,7 +1283,13 @@ $('#rechecar').addEventListener('click', e => {
   enfileirar(todos);
 });
 $('#exportar').addEventListener('click', () => { if (Object.keys(estado.forn).length) exportarCSV(); else avisar('A lista está vazia.'); });
-$('#backup').addEventListener('click', () => baixarArquivo(`confere-fornecedor-backup-${isoLocal()}.json`, JSON.stringify({versao: 1, ...estado}, null, 1), 'application/json'));
+$('#imprimir').addEventListener('click', () => { if (Object.keys(estado.forn).length) window.print(); else avisar('A lista está vazia.'); });
+window.addEventListener('beforeprint', () => {
+  $('#cab-impressao').innerHTML = `<h2>Fornecedores: situação em ${dataBR(isoLocal())}</h2>` +
+    `<p>${esc(ROT_FILTRO[filtro] || '')}${busca ? ` · busca "${esc(busca)}"` : ''} · Fontes: cadastro da Receita Federal, dívida ativa da PGFN` +
+    `${bases.meta ? ' (' + esc(triBR(bases.meta.trimestre)) + ')' : ''} e lista de devedores contumazes da Receita. Este relatório ajuda a triar fornecedores e não substitui as certidões oficiais.</p>`;
+});
+$('#backup').addEventListener('click', () => baixarArquivo(`confere-fornecedor-backup-${isoLocal()}.json`, JSON.stringify({versao: 2, ...estado}, null, 1), 'application/json'));
 $('#restaurar').addEventListener('change', async e => {
   const arq = e.target.files[0]; e.target.value = '';
   if (!arq) return;
@@ -748,12 +1297,13 @@ $('#restaurar').addEventListener('change', async e => {
     const j = JSON.parse(await arq.text());
     if (!j.forn || typeof j.forn !== 'object') throw new Error();
     let n = 0;
-    for (const [c, f] of Object.entries(j.forn)) {
-      if (!cnpjValido(c) || typeof f !== 'object') continue;
-      estado.forn[c] = {...novoFornecedor(c), ...f, cnpj: c,
-        certs: {...novoFornecedor(c).certs, ...(f.certs || {})}};
+    for (const [k, f] of Object.entries(j.forn)) {
+      const c = normCNPJ(k);
+      if (!cnpjValido(c) || !f || typeof f !== 'object') continue;
+      estado.forn[c] = {...novoFornecedor(c), ...f, cnpj: c, certs: {...novoFornecedor(c).certs, ...(f.certs || {})}};
       n++;
     }
+    if (j.cfg?.minhaEmpresa && !estado.cfg.minhaEmpresa) { estado.cfg.minhaEmpresa = j.cfg.minhaEmpresa; $('#cfg-minha').value = fmtCNPJ(j.cfg.minhaEmpresa); }
     salvar(); render(); avisar(`${n} fornecedores restaurados.`);
   } catch (err) { avisar('Esse arquivo não parece um backup do Confere Fornecedor.'); }
 });
@@ -761,9 +1311,14 @@ $('#restaurar').addEventListener('change', async e => {
 const ul = $('#lista');
 ul.addEventListener('click', async e => {
   const abrir = e.target.closest('[data-abrir]');
-  if (abrir) { const c = abrir.dataset.abrir; abertos.has(c) ? abertos.delete(c) : abertos.add(c); render(); return; }
+  if (abrir) {
+    const c = abrir.dataset.abrir;
+    if (abertos.has(c)) abertos.delete(c);
+    else { abertos.add(c); if (estado.forn[c]?.novo) { estado.forn[c].novo = false; salvar(); } }
+    render(); return;
+  }
   const cop = e.target.closest('[data-copiar]');
-  if (cop) { try { await navigator.clipboard.writeText(cop.dataset.copiar); avisar('CNPJ copiado. Cole no site que abriu.'); } catch (err) { avisar('CNPJ: ' + cop.dataset.copiar); } return; }
+  if (cop) { try { await navigator.clipboard.writeText(cop.dataset.copiar); avisar('CNPJ copiado. Cole no site que abriu.'); } catch (err) { avisar('CNPJ: ' + fmtCNPJ(cop.dataset.copiar)); } return; }
   const rec = e.target.closest('[data-rechecar]');
   if (rec) { enfileirar([rec.dataset.rechecar]); return; }
   const rem = e.target.closest('[data-remover]');
@@ -784,19 +1339,31 @@ ul.addEventListener('change', e => {
     if (el.dataset.campo === 'sit' && (el.value === 'negativa' || el.value === 'cpen') && !c.val && tipo.dias) c.val = somaDias(isoLocal(), tipo.dias);
     if (el.dataset.campo === 'sit' && !el.value) c.val = '';
     salvar(); el.blur(); render();
-  }
+  } else if (el.dataset.apelido) { salvar(); agendar(); }
 });
 ul.addEventListener('input', e => {
   const el = e.target;
-  if (el.dataset.nota && estado.forn[el.dataset.nota]) { estado.forn[el.dataset.nota].nota = el.value; salvar(); }
+  if (el.dataset.nota && estado.forn[el.dataset.nota]) { estado.forn[el.dataset.nota].nota = el.value; salvarDepois(); }
+  if (el.dataset.apelido && estado.forn[el.dataset.apelido]) { estado.forn[el.dataset.apelido].apelido = el.value.trim(); salvarDepois(); }
 });
 
 $('#cfg-base').value = estado.cfg.base;
+$('#cfg-minha').value = estado.cfg.minhaEmpresa ? fmtCNPJ(estado.cfg.minhaEmpresa) : '';
+$('#cfg-reconsulta').value = String(estado.cfg.reconsulta ?? 30);
+$('#link-contumazes').href = LINKS.contumazes;
+$('#cfg-minha').addEventListener('change', e => {
+  const c = normCNPJ(e.target.value);
+  if (!c) { estado.cfg.minhaEmpresa = ''; salvar(); $('#msg-cfg').textContent = 'CNPJ da sua empresa apagado.'; return; }
+  if (!cnpjValido(c)) { $('#msg-cfg').textContent = 'Esse CNPJ não confere (dígito verificador).'; return; }
+  estado.cfg.minhaEmpresa = c; e.target.value = fmtCNPJ(c); salvar();
+  $('#msg-cfg').textContent = 'CNPJ da sua empresa salvo.';
+});
+$('#cfg-reconsulta').addEventListener('change', e => { estado.cfg.reconsulta = Number(e.target.value); salvar(); $('#msg-cfg').textContent = 'Ajuste salvo.'; });
 $('#cfg-salvar').addEventListener('click', async () => {
   estado.cfg.base = $('#cfg-base').value.trim() || 'dados/'; salvar();
   $('#msg-cfg').textContent = 'Recarregando…';
   await carregarBases();
-  $('#msg-cfg').textContent = bases.meta ? `Base da PGFN carregada (${bases.meta.trimestre}).` : 'Não encontrei a base nesse endereço.';
+  $('#msg-cfg').textContent = bases.meta ? `Base da PGFN carregada (${triBR(bases.meta.trimestre)}).` : 'Não encontrei a base nesse endereço.';
   enfileirar(Object.keys(estado.forn), true);
 });
 $('#apagar').addEventListener('click', e => {
@@ -806,11 +1373,37 @@ $('#apagar').addEventListener('click', e => {
   estado.forn = {}; abertos.clear(); salvar(); render();
   delete b.dataset.confirmar; b.textContent = 'Apagar todos os fornecedores';
 });
+async function aplicarListaContumazes() {
+  await carregarBases();
+  Object.values(estado.forn).forEach(registrarMudancas);
+  salvar(); render();
+}
+$('#cont-usar').addEventListener('click', async () => {
+  const empresas = extrairContumazes($('#cont-manual').value);
+  if (!empresas.length) { $('#msg-cont').textContent = 'Não achei nenhuma empresa (CNPJ, nome e data) no texto colado.'; return; }
+  estado.cfg.contManual = {atualizado_em: new Date().toISOString(), empresas};
+  $('#cont-manual').value = '';
+  await aplicarListaContumazes();
+  $('#msg-cont').textContent = `Lista com ${plural(empresas.length, 'empresa', 'empresas')} salva neste navegador.`;
+});
+$('#cont-limpar').addEventListener('click', async () => {
+  delete estado.cfg.contManual;
+  await aplicarListaContumazes();
+  $('#msg-cont').textContent = 'Voltei a usar só a lista do robô.';
+});
 
 /* ---------- início */
 const basesCarregadas = carregarBases().then(() => {
-  // quando sai uma base nova da PGFN, atualiza só a dívida ativa de quem já está na lista
-  if (bases.meta) enfileirar(Object.values(estado.forn).filter(f => f.pgfn?.base !== bases.meta.trimestre).map(f => f.cnpj), true);
+  const forn = Object.values(estado.forn);
+  forn.forEach(registrarMudancas); // primeira foto de cada um e mudanças na lista de contumazes
+  salvar();
+  // cadastro nunca consultado (aba fechada no meio) ou mais velho que o prazo dos Ajustes
+  const dias = Number(estado.cfg.reconsulta ?? 30), agora = Date.now();
+  const velhos = forn.filter(f => !f.cadEm || (dias > 0 && ts(f.cadEm) < agora - dias * DIA) ||
+    (f.cadErro && !f.cadAlfa && ts(f.cadEm) < agora - DIA)).map(f => f.cnpj);
+  if (velhos.length) enfileirar(velhos.slice(0, 80));
+  // base nova da PGFN: atualiza só a dívida ativa de quem já está na lista
+  if (bases.meta) enfileirar(forn.filter(f => f.pgfn?.base !== bases.meta.trimestre).map(f => f.cnpj), true);
   agendar();
 });
 render();

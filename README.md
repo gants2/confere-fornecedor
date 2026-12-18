@@ -1,15 +1,15 @@
-# Confere Fornecedor (v0.2)
+# Confere Fornecedor (v0.3)
 
 **App no ar:** https://gants2.github.io/confere-fornecedor/
 
-App que confere se os seus fornecedores estão em dia com o governo: cadastro na Receita, dívida ativa da União e do FGTS (PGFN), lista de devedores contumazes e validade das certidões.
+App que confere se os seus fornecedores estão em dia com o governo: cadastro na Receita, dívida ativa da União e do FGTS (PGFN), lista de devedores contumazes e validade das certidões. Com os XMLs das notas de compra, mostra também quem já destaca a CBS e o IBS que começam em 2027.
 
 ## Usar
 
 1. Abra o app no navegador (Chrome, Edge ou Safari). No celular, dá para "Adicionar à tela inicial" e usar como app.
 2. Cole os CNPJs (ou as chaves de acesso das notas) e clique em **Conferir**. Também dá para importar:
    - planilha de fornecedores em CSV ou Excel (.xlsx), por exemplo a exportada do sistema da loja; o nome fantasia vira o apelido do fornecedor;
-   - XMLs das notas de compra (NF-e), soltos ou num ZIP: o app soma quanto você compra de cada fornecedor e mostra quanto das compras vem de fornecedor em risco.
+   - XMLs das notas de compra (NF-e), soltos ou num ZIP: o app soma quanto você compra de cada fornecedor, mostra quanto das compras vem de fornecedor em risco, do Simples e do MEI, e confere se cada fornecedor já destaca a CBS e o IBS na nota.
 
 Tudo é lido no próprio navegador; nada é enviado para fora.
 
@@ -19,6 +19,17 @@ Tudo é lido no próprio navegador; nada é enviado para fora.
 - Avisa quando um fornecedor muda de situação (CNPJ inapto, entrou na dívida ativa, entrou na lista de contumazes) e guarda o histórico.
 - Quando sai uma base nova da PGFN, atualiza a dívida ativa de todo mundo.
 - Aceita o CNPJ alfanumérico (com letras), emitido pela Receita desde 31/07/2026.
+
+## CBS e IBS nas notas (v0.3)
+
+Em 2027 a CBS substitui o PIS e a Cofins (alíquota padrão de 10,4%, mais 0,1% de IBS). Enquanto o split payment não funciona, o crédito de quem compra sai da CBS e do IBS destacados corretamente na nota (art. 48 da LC 214/2025). Por isso o app lê, em cada XML de compra, o grupo IBSCBS (NT 2025.002) e o regime do emitente (CRT):
+
+- **Destaca**: a nota mais recente do fornecedor traz CBS e IBS.
+- **Sem CBS na nota** (etiqueta): fornecedor do regime normal que ainda não destaca, obrigatório desde 03/08/2026; ou qualquer nota de 2027 sem destaque (essas também deixam o carimbo em **Atenção**).
+- **Ainda não destaca**: fornecedor do Simples em 2026 (para o Simples, o destaque é obrigatório a partir de 1º/01/2027).
+- **MEI**: não destaca e não gera crédito de CBS e IBS.
+
+O resumo da lista mostra quanto das compras vem de fornecedores do Simples ou MEI (que em geral dão menos crédito; empresas do Simples podem optar pelo Simples híbrido de 1º a 31/03/2027, valendo a partir de julho) e quantos fornecedores já destacam ou ainda não destacam a CBS e o IBS. O app confere se o imposto foi destacado, não se o valor está certo, e precisa do XML completo (o resumo baixado da SEFAZ não traz os impostos).
 
 ## Publicação e robô (GitHub)
 
@@ -46,7 +57,7 @@ Em **Ajustes**, cole o conteúdo da página da lista na Receita (Ctrl+A, Ctrl+C)
 ## O que cada carimbo quer dizer
 
 - **Risco**: CNPJ inapto, suspenso ou baixado; dívida ativa em cobrança; devedor contumaz; ou certidão positiva.
-- **Atenção**: dívida negociada, suspensa ou garantida; certidão vencida ou vencendo em até 15 dias.
+- **Atenção**: dívida negociada, suspensa ou garantida; certidão vencida ou vencendo em até 15 dias; nota de 2027 sem CBS e IBS destacados.
 - **Incompleto**: faltou conferir algo (o cadastro não respondeu ou a dívida federal não foi conferida).
 - **Nada consta**: nada encontrado nas bases conferidas. Não substitui a certidão oficial.
 

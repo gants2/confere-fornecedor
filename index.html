@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Confere Fornecedor</title>
-<meta name="description" content="Confere se os seus fornecedores estão em dia com o governo: cadastro na Receita, dívida ativa, devedores contumazes e certidões.">
+<meta name="description" content="Confere se os seus fornecedores estão em dia com o governo: cadastro na Receita, dívida ativa, devedores contumazes, certidões e a CBS e o IBS destacados nas notas.">
 <meta name="theme-color" content="#151515">
 <meta name="apple-mobile-web-app-title" content="Confere">
 <link rel="icon" href="icones/icone.svg" type="image/svg+xml">
@@ -99,7 +99,8 @@ form.solta textarea{border-color:var(--accent);border-style:dashed;background:va
 .mudancas ul{margin:6px 0 0;padding-left:18px;font-size:14px}
 .mudancas .acoes{margin-top:8px}
 .resumo{font-size:14px;margin:0 0 12px;color:var(--muted)}
-.resumo b{color:var(--ink);font-weight:600}.resumo b.txt-risco{color:var(--risk)}
+.resumo b{color:var(--ink);font-weight:600}.resumo b.txt-risco{color:var(--risk)}.resumo b.txt-aviso{color:var(--warn)}
+.resumo span{display:block;margin-top:2px}
 ul.lista{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .forn{border-bottom:1px solid var(--line)}
 .linha{all:unset;box-sizing:border-box;display:grid;grid-template-columns:132px minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1.3fr) 20px;
@@ -112,6 +113,7 @@ ul.lista{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .tag{font-size:12px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:2px 9px;white-space:nowrap}
 .tag.mau{border-color:var(--risk);color:var(--risk)}
 .tag.novo{border-color:var(--warn);color:var(--warn)}.tag.novo.mau{border-color:var(--risk);color:var(--risk)}
+.tag.alerta{border-color:var(--warn);color:var(--warn)}
 .motivo{font-size:14px}
 .motivo em{font-style:normal;color:var(--muted)}
 .motivos-todos,.so-impressao{display:none}
@@ -154,12 +156,18 @@ td select,td input{min-height:40px;padding:6px 8px;font-size:16px}
 
 /* explicações */
 .info{background:var(--panel)}
-.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:20px}
+.cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;margin-top:20px}
 .card{background:var(--bg);border-radius:10px;padding:18px}
 .card h3{margin-bottom:8px}
 .card p{margin:0;font-size:15px}
 .dois{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);margin-top:clamp(28px,4vw,48px)}
 .dois p{margin:10px 0 0;max-width:68ch}
+.marcos{list-style:none;margin:14px 0 0;padding:0;max-width:68ch}
+.marcos li{display:grid;grid-template-columns:118px minmax(0,1fr);gap:4px 14px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.marcos li:last-child{border-bottom:1px solid var(--line)}
+.marcos b{font:800 17px/1.15 var(--f-title)}
+.fontes{font-size:13px;color:var(--muted)}
+@media (max-width:600px){.marcos li{grid-template-columns:minmax(0,1fr)}}
 details{margin-top:12px;background:var(--bg);border-radius:10px;padding:14px 16px}
 summary{cursor:pointer;font-weight:600;min-height:28px}
 .cfg{display:grid;gap:10px;margin-top:12px}
@@ -236,7 +244,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-betw
       <div>
         <div class="so-impressao" id="cab-impressao"></div>
         <h1>Seus fornecedores estão em dia com o governo?</h1>
-        <p class="sub">Cole os CNPJs, importe a planilha de fornecedores ou os XMLs das notas de compra. O app consulta o cadastro na Receita, a dívida ativa da União e do FGTS e a lista de devedores contumazes, e controla a validade das certidões de cada um.</p>
+        <p class="sub">Cole os CNPJs, importe a planilha de fornecedores ou os XMLs das notas de compra. O app consulta o cadastro na Receita, a dívida ativa da União e do FGTS e a lista de devedores contumazes, controla a validade das certidões e, nas notas, mostra quem já destaca a CBS e o IBS que começam em 2027.</p>
         <form id="form-add" autocomplete="off">
           <label class="rot" for="cnpjs" style="margin-top:20px">CNPJs ou chaves de acesso de notas, um por linha</label>
           <textarea id="cnpjs" placeholder="00.000.000/0001-91&#10;12.ABC.345/01DE-35&#10;Distribuidora Exemplo; 33.000.167/0001-01"></textarea>
@@ -247,7 +255,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-betw
               accept=".csv,.txt,.xlsx,.xls,.xml,.zip,text/csv,text/plain,text/xml,application/xml,application/zip,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
             <button class="btn link" type="button" id="exemplos">Testar com exemplos</button>
           </div>
-          <p class="dica-arq">Aceita planilha (CSV ou Excel .xlsx), XML de nota de compra (NF-e) ou ZIP com os XMLs; dá para arrastar os arquivos até aqui. Tudo é lido neste navegador: nada é enviado para fora. Com as notas, o app soma quanto você compra de cada fornecedor.</p>
+          <p class="dica-arq">Aceita planilha (CSV ou Excel .xlsx), XML de nota de compra (NF-e) ou ZIP com os XMLs; dá para arrastar os arquivos até aqui. Tudo é lido neste navegador: nada é enviado para fora. Com as notas, o app soma quanto você compra de cada fornecedor e confere a CBS e o IBS destacados.</p>
           <p class="msg" id="msg-add" role="status" aria-live="polite"></p>
         </form>
       </div>
@@ -300,18 +308,25 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-betw
         <div class="card"><h3>Dívida ativa federal</h3><p>Base pública da PGFN, atualizada a cada trimestre, com débitos de tributos federais, previdência e FGTS. Separa o que está em cobrança do que está negociado, suspenso ou garantido.</p></div>
         <div class="card"><h3>Devedor contumaz</h3><p>Lista pública da Receita (LC 225/2026) com as empresas que deixam de pagar imposto de forma reiterada e sem justificativa. Quem entra perde benefícios e pode ter o CNPJ suspenso.</p></div>
         <div class="card"><h3>Certidões e mudanças</h3><p>O app abre o site de cada certidão, copia o CNPJ, guarda o resultado e avisa quando vai vencer. Também reconfere o cadastro sozinho de tempos em tempos e avisa quando um fornecedor muda de situação.</p></div>
+        <div class="card"><h3>CBS e IBS nas notas</h3><p>Lendo o XML das notas de compra, o app mostra quem já destaca a CBS e o IBS e quanto você compra de empresas do Simples e de MEI, que geram menos crédito ou nenhum.</p></div>
       </div>
       <div class="dois">
         <div>
-          <h2>Por que isso pesa a partir de 2027</h2>
-          <p>Em 2027 a CBS substitui o PIS e a Cofins. Pela LC 214/2025, o crédito de IBS e CBS de quem compra fica ligado ao pagamento do imposto daquela venda: pelo fornecedor, pelo split payment ou pelo próprio comprador.</p>
-          <p>Comprar de quem está irregular não é proibido, mas pode custar o seu crédito. Enquanto o split payment e o recolhimento pelo comprador não estiverem implantados, vale a regra de transição (art. 48): o crédito sai com o imposto destacado corretamente na nota. O split payment deve começar opcional, entre empresas, no 2º semestre de 2027.</p>
-          <p>Importando os XMLs das notas de compra, o app mostra quanto do que você compra vem de fornecedores em risco.</p>
+          <h2>O que muda em 2027 para quem compra</h2>
+          <ul class="marcos">
+            <li><b>1º de janeiro</b><span>A CBS substitui o PIS e a Cofins. O Senado fixou a alíquota de referência em 10,5%; em 2027 a alíquota padrão da CBS é 10,4%, mais 0,1% de IBS.</span></li>
+            <li><b>O crédito vem da nota</b><span>Enquanto o split payment não funciona, o crédito de CBS e IBS de quem compra sai do valor destacado corretamente na nota (art. 48 da LC 214/2025). Nota sem destaque deixa o crédito em risco. O destaque já é obrigatório no regime normal desde agosto de 2026 e passa a valer para o Simples em janeiro, mas a SEFAZ ainda não recusa nota sem esses campos.</span></li>
+            <li><b>Simples e MEI</b><span>Na compra de empresa do Simples, o crédito fica limitado ao que ela recolhe no DAS, a não ser que tenha optado pelo Simples híbrido (nova janela de 1º a 31 de março, valendo a partir de julho). O MEI não recolhe CBS e IBS nas vendas e não gera crédito.</span></li>
+            <li><b>2º semestre</b><span>Começa o split payment, opcional e só entre empresas, por transferência, boleto e Pix. À medida que ele for implantado, o crédito passa a depender do pagamento do imposto daquela venda (art. 47). A obrigatoriedade ainda não tem data; a Receita fala em 2028.</span></li>
+          </ul>
+          <p>Comprar de quem está irregular não é proibido, mas pode custar o seu crédito. Importando os XMLs das notas de compra, o app mostra quanto do que você compra vem de fornecedores em risco, do Simples e do MEI, e quem ainda não destaca a CBS e o IBS. Se a sua empresa está no Simples sem o híbrido, ela não toma crédito de CBS e IBS; aí o que pesa é a regularidade do fornecedor.</p>
+          <p class="fontes">Fontes: <a href="https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm" target="_blank" rel="noopener">LC 214/2025</a>, <a href="https://legis.senado.leg.br/norma/43106091" target="_blank" rel="noopener">Decreto 12.955/2026</a>, <a href="https://fenacon.org.br/noticias/senado-aprova-aliquota-de-105-da-cbs-para-2027/" target="_blank" rel="noopener">Senado (CBS de 2027)</a>, <a href="https://agenciagov.ebc.com.br/noticias/202609/empresas-do-simples-nacional-ja-podem-optar-pelo-recolhimento-de-ibs-e-cbs-fora-do-regime-unificado" target="_blank" rel="noopener">Simples Nacional</a> e <a href="https://brasil61.com/n/reforma-tributaria-split-payment-sera-testado-em-operacoes-entre-empresas-em-2027-bras2617158" target="_blank" rel="noopener">Receita Federal (split payment e MEI)</a>. Atualizado em dezembro de 2026.</p>
         </div>
         <div>
           <h2>Limites desta versão</h2>
           <p>A base da PGFN é trimestral e não mostra débitos que ainda estão na Receita sem inscrição, nem dívidas com estados e municípios. Por isso o carimbo só vira <strong>Nada consta</strong> quando a dívida federal foi conferida pela base ou por uma CND válida.</p>
           <p>O app aceita o CNPJ alfanumérico (com letras, emitido desde 31/07/2026), mas as consultas gratuitas de cadastro podem ainda não trazer esses números; nesse caso ele indica o site da Receita.</p>
+          <p>A conferência da CBS e do IBS precisa do XML completo da nota: o resumo baixado da SEFAZ não traz os impostos. O app vê se o imposto foi destacado, não se o valor está certo.</p>
           <p>Os dados ficam só neste navegador. Salve um backup de vez em quando.</p>
           <details id="ajustes">
             <summary>Ajustes</summary>
@@ -354,7 +369,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-betw
 <footer>
   <div class="wrap">
     <span>Fontes: Receita Federal (CNPJ, via BrasilAPI), PGFN (dados abertos da dívida ativa) e Receita Federal (lista de devedores contumazes). O app ajuda a triar fornecedores; quem prova a regularidade é a certidão oficial.</span>
-    <span id="versao">Confere Fornecedor v0.2</span>
+    <span id="versao">Confere Fornecedor v0.3</span>
   </div>
 </footer>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
@@ -415,6 +430,7 @@ function chaveValida(ch) {
 const fmtCNPJ = c => String(c).replace(/^(.{2})(.{3})(.{3})(.{4})(.{2})$/, '$1.$2.$3/$4-$5');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const brl = v => Number(v || 0).toLocaleString('pt-BR', {style: 'currency', currency: 'BRL', maximumFractionDigits: 0});
+const brl2 = v => Number(v || 0).toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'});
 function brlCurto(v) {
   const n = Number(v || 0);
   if (n >= 1e6) return `R$ ${(n / 1e6).toLocaleString('pt-BR', {maximumFractionDigits: 1})} mi`;
@@ -608,11 +624,17 @@ function lerXML(texto) {
   }
   const ide = el(inf, 'ide'), emit = el(inf, 'emit'), dest = el(inf, 'dest'), prot = el(doc, 'infProt');
   const cStat = tx(prot, 'cStat');
+  // CBS e IBS da reforma (NT 2025.002): grupo IBSCBS em cada item e totais em IBSCBSTot
+  const totRT = el(inf, 'IBSCBSTot'), itensRT = [...inf.getElementsByTagNameNS('*', 'IBSCBS')];
+  let cbs = 0, ibs = 0;
+  if (totRT) { cbs = valor(tx(el(totRT, 'gCBS'), 'vCBS')); ibs = valor(tx(el(totRT, 'gIBS'), 'vIBS')); }
+  else for (const g of itensRT) { cbs += valor(tx(el(g, 'gCBS'), 'vCBS')); ibs += valor(tx(g, 'vIBS')); }
   return {
     chave: (inf.getAttribute('Id') || '').replace(/^NFe/i, '') || tx(prot, 'chNFe'),
     emit: normCNPJ(tx(emit, 'CNPJ')), nome: tx(emit, 'xNome'), fantasia: tx(emit, 'xFant'), dest: normCNPJ(tx(dest, 'CNPJ')),
     data: dia(tx(ide, 'dhEmi') || tx(ide, 'dEmi')), valor: valor(tx(el(inf, 'ICMSTot'), 'vNF')),
-    tpNF: tx(ide, 'tpNF'), fin: tx(ide, 'finNFe'), mod: tx(ide, 'mod'), cancelada: !!cStat && !['100', '150'].includes(cStat)
+    tpNF: tx(ide, 'tpNF'), fin: tx(ide, 'finNFe'), mod: tx(ide, 'mod'), cancelada: !!cStat && !['100', '150'].includes(cStat),
+    crt: tx(emit, 'CRT'), rt: {grupo: !!totRT || itensRT.length > 0, cbs, ibs}
   };
 }
 
@@ -872,6 +894,9 @@ function avaliar(f) {
     if (p && p.consta && p.nReg > 0) atencao.push(`Dívida ativa negociada ou suspensa: ${brl(p.reg)}`);
     if (!p && !cnd.valida) falta.push('Falta conferir a dívida federal');
   }
+  // em 2027 o crédito sai do destaque na nota (art. 48 da LC 214/2025): nota sem CBS/IBS é crédito em risco
+  const k = cbsDe(f);
+  if (k.falta2027 && !cad?.mei) atencao.push(`${plural(k.falta2027, 'nota de 2027', 'notas de 2027')} sem CBS/IBS destacado: peça a correção ao fornecedor`);
   for (const t of CERTS) {
     const s = certStatus(f, t.id);
     if (s.sit === 'positiva') risco.push(`${t.nome}: certidão positiva`);
@@ -894,6 +919,27 @@ function comprasDe(f) {
   return {n, total, primeira, ultima};
 }
 const dividaDe = f => f.pgfn?.consta ? f.pgfn.cob : 0;
+// CBS/IBS destacados nas notas (só nas lidas do XML completo; o resumo da SEFAZ não traz os impostos)
+const RT_NORMAL = '2026-08-03';   // destaque obrigatório no regime normal (NT 2025.002)
+const RT_2027 = '2027-01-01';     // CBS cheia; destaque obrigatório também no Simples
+const CRT = {'1': 'Simples Nacional', '2': 'Simples (acima do sublimite)', '3': 'Regime normal', '4': 'MEI'};
+function cbsDe(f) {
+  const r = {n: 0, com: 0, cbs: 0, ibs: 0, falta2027: 0, ult: null, status: ''};
+  for (const [, d = '', vc, vi, crt = '', g] of Object.values(f.notas || {})) {
+    if (g === undefined) continue;
+    r.n++;
+    if (g) { r.com++; r.cbs += Number(vc) || 0; r.ibs += Number(vi) || 0; }
+    else if (d >= RT_2027 && crt !== '4') r.falta2027++;
+    if (!r.ult || d > r.ult.d) r.ult = {d, g: !!g, crt};
+  }
+  const u = r.ult;
+  // a última nota diz como o fornecedor está emitindo hoje
+  if (u) r.status = u.g ? 'destaca' : (f.cad?.mei || u.crt === '4') ? 'mei'
+    : (u.d >= RT_2027 || (u.crt === '3' && u.d >= RT_NORMAL)) ? 'falta' : 'ainda-nao';
+  return r;
+}
+const regimeDe = f => f.cad ? (f.cad.mei ? 'mei' : f.cad.simples ? 'simples' : 'normal')
+  : ({'1': 'simples', '2': 'simples', '3': 'normal', '4': 'mei'})[cbsDe(f).ult?.crt] || '';
 
 /* ---------- interface */
 let filtro = 'todos', busca = '', totalCompras = 0;
@@ -952,6 +998,16 @@ function render() {
     res.innerHTML = `Notas importadas: <b>${brlCurto(totalCompras)}</b> em compras de ${plural(lista.filter(x => x.c.n).length, 'fornecedor', 'fornecedores')}` +
       (r ? ` · <b class="txt-risco">${brlCurto(r)} (${pct(r)}) com fornecedores em Risco</b>` : ' · nada com fornecedores em Risco') +
       (at ? ` · ${brlCurto(at)} (${pct(at)}) em Atenção` : '');
+    // o que as notas já mostram sobre 2027: compras do Simples/MEI e quem destaca a CBS/IBS
+    const pequeno = lista.filter(x => x.c.n && ['simples', 'mei'].includes(regimeDe(x.f))).reduce((s, x) => s + x.c.total, 0);
+    const rt = lista.map(x => cbsDe(x.f).status);
+    const destaca = rt.filter(s => s === 'destaca').length, semCBS = rt.filter(s => s === 'falta').length;
+    const em2027 = [
+      pequeno ? `${brlCurto(pequeno)} (${pct(pequeno)}) de fornecedores do Simples ou MEI, que em geral dão menos crédito de CBS/IBS` : '',
+      semCBS ? `<b class="txt-aviso">${plural(semCBS, 'fornecedor ainda não destaca', 'fornecedores ainda não destacam')} CBS/IBS na nota</b>` : '',
+      destaca ? `${plural(destaca, 'fornecedor já destaca', 'fornecedores já destacam')} CBS/IBS` : ''
+    ].filter(Boolean);
+    if (em2027.length) res.innerHTML += `<span>Para 2027: ${em2027.join(' · ')}</span>`;
   }
 
   const termo = semAcento(busca.trim()).toLowerCase(), termoCNPJ = /\d/.test(busca) ? normCNPJ(busca) : '';
@@ -1002,6 +1058,7 @@ function htmlLinha(f, a, c = comprasDe(f)) {
   if (cad?.situacao) tags.push(`<span class="tag ${cad.situacao === 'ATIVA' ? '' : 'mau'}">${esc(cad.situacao)}</span>`);
   if (cad?.mei) tags.push('<span class="tag">MEI</span>'); else if (cad?.simples) tags.push('<span class="tag">Simples</span>');
   if (contumazDe(f.cnpj)) tags.push('<span class="tag mau">Contumaz</span>');
+  if (cbsDe(f).status === 'falta') tags.push('<span class="tag alerta" title="A última nota de compra veio sem CBS/IBS destacado">Sem CBS na nota</span>');
   if (ehAlfa(f.cnpj)) tags.push('<span class="tag" title="CNPJ no formato novo, com letras">Alfanumérico</span>');
   const extra = a.motivos.length > 1 ? ` <em>+${a.motivos.length - 1}</em>` : '';
   const motivos = a.motivos.length ? a.motivos.join(' · ') : 'Nada encontrado nas bases conferidas';
@@ -1028,7 +1085,8 @@ function htmlDetalhe(f, a, c) {
     ['Unidade', cad.matriz], ['Abertura', dataBR(cad.abertura)], ['Atividade', cad.cnae], ['Natureza', cad.natureza], ['Porte', cad.porte],
     ['Regime', cad.mei ? 'MEI' : cad.simples ? 'Simples Nacional' + (cad.dataSimples ? ' desde ' + dataBR(cad.dataSimples) : '') : (cad.regime || 'Fora do Simples')],
     ['Situação especial', cad.especial], ['Local', cad.municipio && `${cad.municipio}/${cad.uf}`], ['Fonte', `${cad.fonte} · ${dataBR(f.cadEm)}`]
-  ]) + ((cad.simples || cad.mei) ? '<p class="nota">No Simples e no MEI, o crédito de IBS/CBS de quem compra tende a ser menor: vale só o que o fornecedor recolhe no regime, salvo se ele optar pelo regime regular.</p>' : '')
+  ]) + (cad.mei ? '<p class="nota">O MEI não recolhe CBS e IBS nas vendas e, por isso, não gera crédito desses tributos para quem compra.</p>'
+    : cad.simples ? '<p class="nota">No Simples, o seu crédito de CBS e IBS fica limitado ao que ele recolhe no DAS, a não ser que tenha optado por pagar esses tributos por fora (Simples híbrido). A próxima janela para essa opção vai de 1º a 31/03/2027, valendo a partir de julho.</p>' : '')
     : `<p class="nota">${esc(f.cadErro || 'Ainda não consultado.')}</p>`) + linkReceita;
 
   let blocoPGFN;
@@ -1058,6 +1116,32 @@ function htmlDetalhe(f, a, c) {
     dl([['Primeira', dataBR(c.primeira)], ['Última', dataBR(c.ultima)],
         ['Parte das suas compras', totalCompras ? (c.total / totalCompras * 100).toLocaleString('pt-BR', {maximumFractionDigits: 1}) + '%' : '']]) + '</div>' : '';
 
+  // CBS e IBS destacados nas notas de compra (como o fornecedor está emitindo para 2027)
+  let blocoRT = '';
+  if (c.n) {
+    const k = cbsDe(f);
+    if (!k.n) blocoRT = '<p class="nota">As notas deste fornecedor vieram pelo resumo da SEFAZ, que não traz os impostos. Importe o XML completo para ver se ele destaca a CBS e o IBS.</p>';
+    else {
+      const u = k.ult, doSimples = u.crt === '1' || u.crt === '2' || !!cad?.simples;
+      const [rot, cls] = ({destaca: ['Destaca', 'bom'], falta: ['Não destaca', u.d >= RT_2027 ? 'mau' : 'meio'],
+        'ainda-nao': ['Ainda não destaca', ''], mei: ['Não destaca (MEI)', '']})[k.status];
+      let txt = ({
+        destaca: 'Bom sinal: em 2027, enquanto o split payment não começa, o seu crédito sai da CBS e do IBS destacados na nota (art. 48 da LC 214/2025).' +
+          (doSimples ? ' Como ele é do Simples, o crédito fica limitado ao que ele recolhe no DAS, salvo se optou pelo Simples híbrido.' : ''),
+        falta: u.d >= RT_2027 ? 'A nota mais recente, de 2027, veio sem CBS e IBS destacados. Sem o destaque, o crédito fica em risco: peça a correção ao fornecedor.'
+          : 'Ele é do regime normal e ainda não destaca CBS e IBS, obrigatório desde 03/08/2026 (a SEFAZ ainda não recusa a nota). Peça para ajustar antes de janeiro: em 2027, nota sem destaque pode custar o seu crédito.',
+        'ainda-nao': doSimples ? 'Ainda não destaca CBS e IBS. No Simples, o destaque passa a ser obrigatório em 1º/01/2027: confira as notas de janeiro.'
+          : 'A nota mais recente é anterior a agosto de 2026, quando o destaque ficou obrigatório no regime normal. Importe notas mais novas para conferir.',
+        mei: 'O MEI não destaca CBS e IBS e não gera crédito desses tributos para quem compra.'
+      })[k.status];
+      if (k.falta2027 && k.status !== 'falta' && k.status !== 'mei') txt += ` Atenção: ${plural(k.falta2027, 'nota de 2027 veio', 'notas de 2027 vieram')} sem o destaque; peça a correção.`;
+      blocoRT = `<div class="valor ${cls}">${rot}</div>` + dl([
+        ['Notas com CBS/IBS', `${k.com} de ${k.n}`], ['CBS destacada', k.com ? brl2(k.cbs) : ''], ['IBS destacado', k.com ? brl2(k.ibs) : ''],
+        ['Regime na nota', CRT[u.crt] || ''], ['Nota mais recente', dataBR(u.d)]]) + `<p class="nota">${txt}</p>`;
+    }
+    blocoRT = `<div class="bloco"><h3>CBS e IBS nas notas</h3>${blocoRT}</div>`;
+  }
+
   const hist = (f.hist || []).slice(0, 8);
   const blocoHist = hist.length ? `<h3 class="sub-h">O que mudou</h3><ul class="hist">${hist.map(h =>
     `<li><time datetime="${esc(h.em)}">${dataBR(h.em)}</time><span class="${esc(h.tipo)}">${esc(h.txt)}</span></li>`).join('')}</ul>` : '';
@@ -1084,7 +1168,7 @@ function htmlDetalhe(f, a, c) {
       <div class="bloco"><h3>Cadastro na Receita</h3>${blocoCad}</div>
       <div class="bloco"><h3>Dívida ativa (União e FGTS)</h3>${blocoPGFN}</div>
       <div class="bloco"><h3>Devedor contumaz</h3>${blocoCont}</div>
-      ${blocoCompras}
+      ${blocoCompras}${blocoRT}
     </div>
     ${blocoHist}
     <table class="certs"><thead><tr><th>Certidão</th><th>Emitir</th><th>Resultado</th><th>Validade</th><th>Situação</th></tr></thead><tbody>${linhasCert}</tbody></table>
@@ -1139,8 +1223,9 @@ function importarNotas(lidas) {
     }
   }
   const minha = estado.cfg.minhaEmpresa;
-  const conta = {compras: 0, total: 0, proprias: 0, outras: 0, devol: 0, cancel: 0};
+  const conta = {compras: 0, total: 0, proprias: 0, outras: 0, devol: 0, cancel: 0, rt: 0, comRT: 0};
   const novos = [], forn = new Set();
+  const r2 = v => Math.round(v * 100) / 100;
   for (const n of notas) {
     if (cancel.has(n.chave)) { conta.cancel++; continue; }
     if (minha && n.emit === minha) { conta.proprias++; continue; }
@@ -1151,13 +1236,19 @@ function importarNotas(lidas) {
     if (!f.nomeNota && n.nome) f.nomeNota = n.nome.slice(0, 120);
     if (!f.apelido && n.fantasia && !mesmoNome(n.fantasia, n.nome)) f.apelido = n.fantasia.slice(0, 80);
     f.notas = f.notas || {};
-    if (!f.notas[n.chave]) { conta.compras++; conta.total += n.valor; }
-    f.notas[n.chave] = [Math.round(n.valor * 100) / 100, n.data];
+    const antes = f.notas[n.chave];
+    if (!antes) { conta.compras++; conta.total += n.valor; }
+    // [valor, data] no resumo da SEFAZ; com o XML completo: [valor, data, CBS, IBS, CRT, tem o grupo IBS/CBS]
+    if (n.rt) {
+      f.notas[n.chave] = [r2(n.valor), n.data, r2(n.rt.cbs), r2(n.rt.ibs), n.crt || '', n.rt.grupo ? 1 : 0];
+      conta.rt++; if (n.rt.grupo) conta.comRT++;
+    } else if (!(antes && antes.length > 2)) f.notas[n.chave] = [r2(n.valor), n.data];
     forn.add(n.emit);
   }
   for (const ch of cancel) for (const f of Object.values(estado.forn)) if (f.notas?.[ch]) { delete f.notas[ch]; conta.cancel++; }
   salvar();
   partes.unshift(`${plural(notas.length, 'nota lida', 'notas lidas')}: ${plural(conta.compras, 'compra nova', 'compras novas')} (${brl(conta.total)}) de ${plural(forn.size, 'fornecedor', 'fornecedores')}, ${plural(novos.length, 'novo', 'novos')} na lista`);
+  if (conta.rt) partes.push(`CBS/IBS destacado em ${conta.comRT} de ${plural(conta.rt, 'compra', 'compras')}`);
   if (conta.proprias) partes.push(`${plural(conta.proprias, 'nota emitida', 'notas emitidas')} pela sua empresa ignorada${conta.proprias > 1 ? 's' : ''}`);
   if (conta.devol) partes.push(`${conta.devol} de devolução ou entrada ignorada${conta.devol > 1 ? 's' : ''}`);
   if (conta.outras) partes.push(`${conta.outras} de outra empresa ou consumidor ignorada${conta.outras > 1 ? 's' : ''}`);
@@ -1204,16 +1295,20 @@ function baixarArquivo(nome, conteudo, tipo) {
 function exportarCSV() {
   const cab = ['CNPJ', 'Razão social', 'Apelido', 'Status', 'Motivos', 'Situação cadastral', 'Regime', 'Município/UF', 'Dívida em cobrança (R$)',
     'Dívida negociada/suspensa (R$)', 'Base PGFN', 'Devedor contumaz', ...CERTS.flatMap(t => [t.nome, t.nome + ' - validade']),
-    'Compras nas notas (R$)', 'Notas importadas', 'Última compra', 'Última consulta', 'Última mudança', 'Observação'];
+    'Compras nas notas (R$)', 'Notas importadas', 'Última compra', 'CBS/IBS na nota', 'CBS destacada (R$)', 'IBS destacado (R$)',
+    'Última consulta', 'Última mudança', 'Observação'];
+  const ROT_RT = {destaca: 'destaca', falta: 'não destaca', 'ainda-nao': 'ainda não destaca', mei: 'MEI (não destaca)'};
   const num = v => typeof v === 'number' ? v.toLocaleString('pt-BR', {maximumFractionDigits: 2}) : v;
   const linhas = Object.values(estado.forn).map(f => {
-    const a = avaliar(f), c = f.cad, p = f.pgfn, ct = contumazDe(f.cnpj), k = comprasDe(f);
+    const a = avaliar(f), c = f.cad, p = f.pgfn, ct = contumazDe(f.cnpj), k = comprasDe(f), q = cbsDe(f);
     return [fmtCNPJ(f.cnpj), c?.razao || f.nomeNota, f.apelido, NIVEIS[a.nivel].rot, a.motivos.join(' | '), c?.situacao,
       c ? (c.mei ? 'MEI' : c.simples ? 'Simples' : c.regime || 'Fora do Simples') : '',
       c?.municipio ? `${c.municipio}/${c.uf}` : '', p ? num(p.consta ? p.cob : 0) : 'não conferida', p ? num(p.consta ? p.reg : 0) : '', triBR(p?.base),
       ct ? 'SIM' : ct === false ? 'não' : 'não conferido',
       ...CERTS.flatMap(t => { const s = f.certs?.[t.id] || {}; return [(SITS.find(([v]) => v === s.sit) || ['', ''])[1], dataBR(s.val)]; }),
-      k.n ? num(k.total) : '', k.n || '', dataBR(k.ultima), dataBR(f.cadEm), f.hist?.[0] ? `${dataBR(f.hist[0].em)}: ${f.hist[0].txt}` : '', f.nota];
+      k.n ? num(k.total) : '', k.n || '', dataBR(k.ultima),
+      q.n ? ROT_RT[q.status] : k.n ? 'sem XML completo' : '', q.com ? num(Math.round(q.cbs * 100) / 100) : '', q.com ? num(Math.round(q.ibs * 100) / 100) : '',
+      dataBR(f.cadEm), f.hist?.[0] ? `${dataBR(f.hist[0].em)}: ${f.hist[0].txt}` : '', f.nota];
   });
   const csv = '﻿' + [cab, ...linhas].map(l => l.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
   baixarArquivo(`fornecedores-${isoLocal()}.csv`, csv, 'text/csv;charset=utf-8');

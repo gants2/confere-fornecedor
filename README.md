@@ -1,4 +1,4 @@
-# Confere Fornecedor (v0.3)
+# Confere Fornecedor (v0.4)
 
 **App no ar:** https://gants2.github.io/confere-fornecedor/
 
@@ -7,7 +7,7 @@ App que confere se os seus fornecedores estão em dia com o governo: cadastro na
 ## Usar
 
 1. Abra o app no navegador (Chrome, Edge ou Safari). No celular, dá para "Adicionar à tela inicial" e usar como app.
-2. Cole os CNPJs (ou as chaves de acesso das notas) e clique em **Conferir**. Também dá para importar:
+2. Em **Pesquisar por**, escolha **CNPJ** ou **Chave da nota** e digite só os números: os pontos, a barra, o traço (e os espaços da chave) entram sozinhos, e o app avisa na hora se o número confere. **Enter** já confere e deixa o campo pronto para o próximo. Para colar vários de uma vez (ou com o nome junto), use **Lista**. Também dá para importar:
    - planilha de fornecedores em CSV ou Excel (.xlsx), por exemplo a exportada do sistema da loja; o nome fantasia vira o apelido do fornecedor;
    - XMLs das notas de compra (NF-e), soltos ou num ZIP: o app soma quanto você compra de cada fornecedor, mostra quanto das compras vem de fornecedor em risco, do Simples e do MEI, e confere se cada fornecedor já destaca a CBS e o IBS na nota.
 

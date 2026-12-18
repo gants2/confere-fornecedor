@@ -52,7 +52,16 @@ textarea,input[type=text],input[type=url],input[type=search],input[type=date],se
   width:100%;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);padding:10px 12px;font-size:16px}
 textarea{min-height:132px;resize:vertical;font-variant-numeric:tabular-nums}
 textarea:focus,input:focus,select:focus{border-color:var(--ink);outline:none}
-form.solta textarea{border-color:var(--accent);border-style:dashed;background:var(--panel)}
+form.solta textarea,form.solta #um{border-color:var(--accent);border-style:dashed;background:var(--panel)}
+.modo{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:20px}
+.modo .rot{font-weight:600;margin-right:4px}
+.modo button{min-height:38px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--bg);font-weight:600;font-size:15px;cursor:pointer}
+.modo button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.modo button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.campo{margin-top:14px}
+#um{font-size:22px;min-height:54px;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.dica-um{margin:6px 0 0;font-size:14px;color:var(--muted)}.dica-um.ok{color:var(--ok)}.dica-um.erro{color:var(--risk)}
+@media (max-width:600px){.modo .rot{flex-basis:100%}.modo button{padding:0 12px}}
 .acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:8px;
   border:1.5px solid var(--ink);background:transparent;font-weight:600;text-decoration:none;white-space:nowrap}
@@ -244,10 +253,24 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-betw
       <div>
         <div class="so-impressao" id="cab-impressao"></div>
         <h1>Seus fornecedores estão em dia com o governo?</h1>
-        <p class="sub">Cole os CNPJs, importe a planilha de fornecedores ou os XMLs das notas de compra. O app consulta o cadastro na Receita, a dívida ativa da União e do FGTS e a lista de devedores contumazes, controla a validade das certidões e, nas notas, mostra quem já destaca a CBS e o IBS que começam em 2027.</p>
+        <p class="sub">Digite os CNPJs (só os números já bastam), cole uma lista ou importe a planilha de fornecedores ou os XMLs das notas de compra. O app consulta o cadastro na Receita, a dívida ativa da União e do FGTS e a lista de devedores contumazes, controla a validade das certidões e, nas notas, mostra quem já destaca a CBS e o IBS que começam em 2027.</p>
         <form id="form-add" autocomplete="off">
-          <label class="rot" for="cnpjs" style="margin-top:20px">CNPJs ou chaves de acesso de notas, um por linha</label>
-          <textarea id="cnpjs" placeholder="00.000.000/0001-91&#10;12.ABC.345/01DE-35&#10;Distribuidora Exemplo; 33.000.167/0001-01"></textarea>
+          <div class="modo" role="tablist" aria-label="Pesquisar por">
+            <span class="rot">Pesquisar por</span>
+            <button type="button" role="tab" data-modo="cnpj" aria-selected="true">CNPJ</button>
+            <button type="button" role="tab" data-modo="chave" aria-selected="false">Chave da nota</button>
+            <button type="button" role="tab" data-modo="lista" aria-selected="false">Lista</button>
+          </div>
+          <div id="campo-um" class="campo">
+            <label class="rot" for="um" id="rot-um">CNPJ do fornecedor</label>
+            <input type="text" id="um" inputmode="numeric" autocapitalize="characters" spellcheck="false" enterkeyhint="go"
+              placeholder="00.000.000/0000-00" aria-describedby="dica-um">
+            <p class="dica-um" id="dica-um">Digite só os números: os pontos, a barra e o traço entram sozinhos.</p>
+          </div>
+          <div id="campo-lista" class="campo" hidden>
+            <label class="rot" for="cnpjs">CNPJs ou chaves de acesso de notas, um por linha, com ou sem pontos</label>
+            <textarea id="cnpjs" placeholder="00000000000191&#10;12.ABC.345/01DE-35&#10;Distribuidora Exemplo; 33.000.167/0001-01"></textarea>
+          </div>
           <div class="acoes">
             <button class="btn prim" type="submit">Conferir</button>
             <button class="btn" type="button" data-escolher="arquivo">Importar arquivo</button>
@@ -369,7 +392,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-betw
 <footer>
   <div class="wrap">
     <span>Fontes: Receita Federal (CNPJ, via BrasilAPI), PGFN (dados abertos da dívida ativa) e Receita Federal (lista de devedores contumazes). O app ajuda a triar fornecedores; quem prova a regularidade é a certidão oficial.</span>
-    <span id="versao">Confere Fornecedor v0.3</span>
+    <span id="versao">Confere Fornecedor v0.4</span>
   </div>
 </footer>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
@@ -1334,11 +1357,123 @@ function extrairContumazes(texto) {
 }
 
 /* ---------- eventos */
+/* ---------- digitar sem pontuação: escolhe o formato e a máscara põe pontos, barra, traço e espaços */
+const um = $('#um'), ta = $('#cnpjs');
+const MODOS = {
+  cnpj: {rot: 'CNPJ do fornecedor', ph: '00.000.000/0000-00'},
+  chave: {rot: 'Chave de acesso da nota (44 números)', ph: '0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000'},
+  lista: {}
+};
+let modo = 'cnpj', modoAuto = false;
+const ehSig = ch => /[0-9A-Z]/i.test(ch);
+// só o que conta, em maiúsculas: no CNPJ, letra só nas 12 primeiras posições (os 2 dígitos finais são números)
+function sigDe(txt, m) {
+  let r = '';
+  const max = m === 'chave' ? 44 : 14;
+  for (const ch of String(txt).toUpperCase()) {
+    if (r.length >= max) break;
+    if (/\d/.test(ch) || (/[A-Z]/.test(ch) && (m === 'chave' || r.length < 12))) r += ch;
+  }
+  return r;
+}
+function mascara(s, m) {
+  if (m === 'chave') return s.replace(/(.{4})(?=.)/g, '$1 ');
+  return [...s].map((ch, i) => (i === 2 || i === 5 ? '.' : i === 8 ? '/' : i === 12 ? '-' : '') + ch).join('');
+}
+// reescreve o campo com a máscara sem perder a posição do cursor
+function mascarar(el, m) {
+  const v = el.value, pos = el.selectionStart ?? v.length;
+  const antes = sigDe(v.slice(0, pos), m).length, novo = mascara(sigDe(v, m), m);
+  if (novo === v) return;
+  el.value = novo;
+  let i = 0, n = 0;
+  while (i < novo.length && n < antes) { if (ehSig(novo[i])) n++; i++; }
+  if (document.activeElement === el) el.setSelectionRange(i, i);
+}
+// apagar em cima de um ponto ou traço apaga o número do lado (senão a máscara põe o ponto de volta)
+function apagaPontuacao(el, quando) {
+  el.addEventListener('beforeinput', e => {
+    const tras = e.inputType === 'deleteContentBackward', frente = e.inputType === 'deleteContentForward';
+    if ((!tras && !frente) || !quando()) return;
+    const v = el.value, s = el.selectionStart;
+    if (s !== el.selectionEnd) return;
+    let i = tras ? s - 1 : s;
+    if (i < 0 || i >= v.length || ehSig(v[i])) return;
+    while (i >= 0 && i < v.length && !ehSig(v[i])) i += tras ? -1 : 1;
+    if (i < 0 || i >= v.length) return;
+    e.preventDefault();
+    el.value = v.slice(0, i) + v.slice(i + 1);
+    el.setSelectionRange(i, i);
+    el.dispatchEvent(new Event('input', {bubbles: true}));
+  });
+}
+function dicaUm() {
+  const d = $('#dica-um'), s = sigDe(um.value, modo);
+  let txt, cls = '';
+  if (modo === 'chave') {
+    if (s.length === 44) {
+      const ok = chaveValida(s);
+      txt = ok ? `Chave válida: nota de ${fmtCNPJ(s.slice(6, 20))}. Aperte Enter ou Conferir.` : 'Algum número da chave não confere: dê uma olhada.';
+      cls = ok ? 'ok' : 'erro';
+    } else txt = s.length ? `${s.length} de 44 números. Os espaços entram sozinhos.` : 'Digite os 44 números da chave (fica no DANFE, perto do código de barras).';
+  } else if (s.length === 14) {
+    const ok = cnpjValido(s);
+    txt = !ok ? 'O dígito verificador não confere: dê uma olhada no número.'
+      : estado.forn[s] ? 'Esse já está na lista. Conferir consulta de novo.' : 'CNPJ válido. Aperte Enter ou Conferir.';
+    cls = ok ? 'ok' : 'erro';
+  } else txt = 'Digite só os números: os pontos, a barra e o traço entram sozinhos.';
+  d.textContent = txt; d.className = 'dica-um' + (cls ? ' ' + cls : '');
+}
+function trocarModo(m, {auto = false} = {}) {
+  if (!MODOS[m]) m = 'cnpj';
+  const vindo = modo;
+  modo = m; modoAuto = auto;
+  if (!auto && estado.cfg.modoEntrada !== m) { estado.cfg.modoEntrada = m; salvarDepois(); }
+  document.querySelectorAll('[data-modo]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.modo === m)));
+  $('#campo-um').hidden = m === 'lista'; $('#campo-lista').hidden = m !== 'lista';
+  if (m === 'lista') {
+    // o que estava digitado no campo de um só vai junto para a lista
+    if (vindo !== 'lista' && um.value.trim()) { ta.value = (ta.value.trim() ? ta.value.replace(/\s*$/, '\n') : '') + um.value.trim(); um.value = ''; }
+    return;
+  }
+  $('#rot-um').textContent = MODOS[m].rot; um.placeholder = MODOS[m].ph;
+  if (!auto) um.value = mascara(sigDe(um.value, m), m);
+  dicaUm();
+}
+um.addEventListener('input', () => {
+  const v = um.value, num = !/[A-Za-z]/.test(v), dig = v.replace(/\D/g, '').length;
+  // passou de 14 números no CNPJ: é chave de nota (e volta para CNPJ se apagar)
+  if (modo === 'cnpj' && num && dig > 14) trocarModo('chave', {auto: true});
+  else if (modo === 'chave' && modoAuto && num && dig <= 14) trocarModo('cnpj', {auto: true});
+  mascarar(um, modo);
+  dicaUm();
+});
+apagaPontuacao(um, () => modo !== 'lista');
+um.addEventListener('paste', e => {
+  const t = e.clipboardData?.getData('text') || '';
+  const linhas = t.split(/\r?\n/).filter(l => l.trim());
+  const soChave = /^[0-9A-Z]{44}$/i.test(t.replace(/[\s.]/g, ''));
+  // colou vários (ou nome junto com o CNPJ): vai para a Lista, que entende tudo isso
+  if (linhas.length > 1 || (!soChave && normCNPJ(t).length > 14)) {
+    e.preventDefault();
+    trocarModo('lista');
+    ta.value = (ta.value.trim() ? ta.value.replace(/\s*$/, '\n') : '') + t.trim();
+    ta.focus();
+    mostrarMsg(['Colou mais de um: passei para Lista. Confira e clique em Conferir']);
+  } else if (soChave && modo === 'cnpj') trocarModo('chave', {auto: true});
+});
+document.querySelectorAll('[data-modo]').forEach(b => b.addEventListener('click', () => {
+  trocarModo(b.dataset.modo);
+  (modo === 'lista' ? ta : um).focus();
+}));
 $('#form-add').addEventListener('submit', e => {
   e.preventDefault();
-  if (adicionar($('#cnpjs').value)) $('#cnpjs').value = '';
+  if (modo === 'lista') { if (adicionar(ta.value)) ta.value = ''; return; }
+  if (!um.value.trim()) { um.focus(); return; }
+  if (adicionar(um.value)) { um.value = ''; dicaUm(); um.focus(); }
 });
-$('#exemplos').addEventListener('click', () => { $('#cnpjs').value = EXEMPLOS.map(fmtCNPJ).join('\n'); $('#cnpjs').focus(); });
+$('#exemplos').addEventListener('click', () => { trocarModo('lista'); ta.value = EXEMPLOS.map(fmtCNPJ).join('\n'); ta.focus(); });
+trocarModo(estado.cfg.modoEntrada || 'cnpj');
 document.addEventListener('click', e => { const b = e.target.closest('[data-escolher]'); if (b) document.getElementById(b.dataset.escolher).click(); });
 $('#arquivo').addEventListener('change', async e => { const arqs = [...e.target.files]; e.target.value = ''; await importarArquivos(arqs); });
 // arrastar arquivos: aceita em qualquer ponto da página (e não deixa o navegador abrir o arquivo no lugar do app)
@@ -1362,7 +1497,13 @@ $('#vencimentos').addEventListener('click', e => {
   filtro = 'todos'; busca = ''; $('#busca').value = ''; abertos.add(b.dataset.ir); render();
   document.querySelector(`li[data-cnpj="${b.dataset.ir}"]`)?.scrollIntoView({behavior: 'smooth', block: 'start'});
 });
-$('#busca').addEventListener('input', e => { busca = e.target.value; render(); });
+// na busca, número digitado vira CNPJ com pontos (nome continua normal)
+const soNumero = v => /\d/.test(v) && /^[\d.\/\-\s]*$/.test(v);
+$('#busca').addEventListener('input', e => {
+  if (soNumero(e.target.value)) mascarar(e.target, 'cnpj');
+  busca = e.target.value; render();
+});
+apagaPontuacao($('#busca'), () => soNumero($('#busca').value));
 $('#ordem').value = ORDENS[estado.cfg.ordem] ? estado.cfg.ordem : 'situacao';
 $('#ordem').addEventListener('change', e => { estado.cfg.ordem = e.target.value; salvar(); render(); });
 $('#rechecar').addEventListener('click', e => {
